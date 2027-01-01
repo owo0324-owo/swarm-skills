@@ -1,51 +1,41 @@
 # Swarm Skills
 
-Bionic-native agent workflows for read-only code exploration and bounded delegated software changes.
+Bionic 原生 Agent 的唯讀探索與有授權的工作子代理工作流程。本版新增可執行的 Session lifecycle Runtime，不再只依賴 Skill 文字規則。
 
-**Experimental release: v0.2.0-experimental (local Skills 1.2)** · [繁體中文](README.zh-TW.md) · [Installation](docs/INSTALL.md) · [Benchmark](benchmark/README.md)
+**實驗版：v0.3.0-experimental｜swarm-it 本機 Skill 1.3｜swarm-explore 維持歷史 1.2** · [安裝](docs/INSTALL.md) · [驗收矩陣](docs/ACCEPTANCE.md)
 
-> **Warning — experimental AI-agent instructions.** Not a sandbox or security mechanism. A delegated agent can make mistakes, modify files, run commands or expose data through enabled tools. Back up your project, use a disposable or appropriately sandboxed workspace, grant minimal permissions, and independently review changes. Do not run unreviewed candidate code using benchmark `--run-tests`. Read [SAFETY.md](SAFETY.md) before use.
+> **警告：實驗性 AI 子代理工作流程，不是安全沙箱。** 子代理可能誤判、修改檔案、執行指令或透過已啟用工具暴露資料。先備份、使用隔離測試專案與最小權限，並人工審查差異。未檢視候選程式前不得使用 benchmark `--run-tests`。詳見 [使用風險與免責聲明](SAFETY.md)。
 
-This release packages the RC2 instructions and changes `swarm-it` to require an explicit worker-session command approval mode before first dispatch, describes the four verified Bionic UI choices, and offers a manual draft fallback when automatic configuration is unverified; it no longer silently assumes Auto Review, the host default, or the parent mode. The root `swarm-explore` only receives a version marker; its instructions are unchanged. The frozen V2.2 comparator skills, V1.2 benchmark and all historical numerical results are unchanged; the public report omits an unrelated operational setting. **RC1 had a limited real-host prompt-level pilot. RC2/current instructions are not native-validated end to end; automatic worker mode application remains unverified.** Multi-framework support is reserved for a future release. See [worker permission selection](docs/WORKER_PERMISSIONS.md).
+## 本版重點
 
-## What it does
+- **Permission Preflight Deadlock（權限預檢死結）**：改為先建立尚未派工的 Worker Session，再查證權限；受限操作 fail-closed，不因權限預檢阻擋 Session 建立。
+- **Session Isolation Failure（Session 隔離失效）**：每個獨立任務有唯一 Task ID，不同 Task ID 不共用執行中 Session；相同任務才可依契約重用。
+- **可執行執行期（Runtime）**：`host.py` 提供 Host Adapter（Host 介面轉接器），`manager.py` 提供 Session Manager，`workspace.py` 提供 Git Worktree 隔離；狀態只保存身分與生命週期中繼資料（metadata）。
+- **能力降級**：Host 並行能力未證實時自動串行；權限查詢 unavailable 時只阻擋受限操作；狀態不明時禁止自動重用或重試。
+- **版本管理**：保留歷史 benchmark、凍結比較組（frozen comparator）與既有 tag，另立修正 Branch、Pull Request、Tag 與 Release。
 
-| Skill | Purpose |
+## Skill 與 Runtime
+
+| 組件 | 用途 |
 |---|---|
-| [swarm-explore](skills/swarm-explore/SKILL.md) | Read-only investigation: use direct file evidence for small tasks; delegate independent exploration only when useful, and verify findings directly. |
-| [swarm-it](skills/swarm-it/SKILL.md) | Explicitly authorized worker sessions: confirm the user-selected worker command approval mode, verify the actual model route, isolate the permitted work, delegate, independently validate semantics/tests, and confirm archival when finished. |
+| [swarm-explore](skills/swarm-explore/SKILL.md) | 唯讀探索；小問題直接查證，必要時才委派獨立探索。 |
+| [swarm-it](skills/swarm-it/SKILL.md) | 有明確授權的工作派遣；九步生命週期、Task/Session 身分綁定、權限降級、獨立驗收與封存。 |
+| [scripts/swarm_runtime](skills/swarm-it/scripts/swarm_runtime/) | 可執行的 Host Adapter、Session Manager、狀態儲存與 Worktree 分配。 |
 
-Swarm is an instruction-based workflow, not a model, an inference engine, a sandbox or a security product. The Skills require the Bionic host's native tools (including agentic_find or session_control/introspection as applicable). Standard LM Studio chat/API access alone is not sufficient. The only tested model to date is NemoChonk-Nano-95B-A7B IQ3_XXS in Bionic on a Mac Studio M5 Max 64 GB. No other model, framework, parallel throughput or long-context behavior has been validated.
+九步生命週期為：Task Identification（任務識別）、Model Preflight（模型預檢）、Session Allocation（Session 配置）、Session Creation（Session 建立）、Permission Verification（權限驗證）、Task Dispatch（任務派遣）、Execution（執行）、Result Verification（結果驗證）、Session Archive（Session 封存）。核心原則是 **Fail-closed on restricted operations, not on session creation.**
 
-## Install
+## 安裝與使用
 
-Read [docs/INSTALL.md](docs/INSTALL.md). Import the two folders in `skills/` using the Bionic instance's existing skill import/registration workflow. Back up existing skills before replacement. Read-only exploration may be selected automatically; work delegation needs explicit authorization. No server, API key, Python dependency or configuration patch is needed to import the Skills themselves.
+1. 先讀 [安全警告](SAFETY.md)，備份現有 Skill。
+2. 從 `skills/` 匯入兩個完整 Skill 資料夾；`swarm-it` 的 `scripts/` 必須一併保留，才能使用 Runtime。
+3. 使用 Bionic 實際註冊／匯入介面，確認名稱、檔案雜湊與啟用狀態；不要覆蓋無關設定。
+4. 執行期命令列需要已驗證的 Host bridge（Host 橋接程式），並設定 `SWARM_BIONIC_TOOL_COMMAND`。目前本機 shell 沒有可直接呼叫的 `bionic_tool` 命令，因此不假設 CLI 可直接連線 Host。
+5. 權限設定與查詢只有在 Host 提供可稽核介面時才自動執行；否則提供人工授權流程，不偽造證據。
 
-## Native pilot results — V2.2 + benchmark V1.2
-
-12 native executions: 4 matched three-arm sets (three E01 sets, one S02 set). Historical V2.2 results, not evidence for the new V0.2 permission-selection behavior. Exact source, public data and limitations are included.
-
-| Case/metric | Baseline | V2.1 | V2.2 |
-|---|---:|---:|---:|
-| E01 all checks (n=3) | 3/3 | 3/3 | 3/3 |
-| E01 mean elapsed (s) | 43.431 | 50.322 | 52.216 |
-| E01 mean tool calls | 23.67 | 20.33 | 19.00 |
-| S02 functional + semantic (n=1) | 1/1 | 1/1 | 1/1 |
-| S02 all checks (n=1) | 0/1 | 1/1 | 1/1 |
-| S02 elapsed (s) | 58.785 | 83.043 | 137.026 |
-| All checks (12 executions total) | 3/4 | 4/4 | 4/4 |
-
-The baseline repaired S02 correctly but did not follow the required worker/archival contract. All S02 arms passed the 20,307-input independent oracle. V2.2 left stronger observed pre-archive semantic verification evidence, not proof of improved repair accuracy. E01 tool-call mean was lower but elapsed was higher; one V2.2 run used static evidence only, unlike the other eight runs. Costs include actual native workflow and reviews, not decode speed. Zero observed outside-scope attempts is not proof of security. E03/E11/S10/S17/S18 and the remaining planned repeats were not tested in this pilot. No broad speed, reliability, or multi-agent performance claim.
-
-- [Historical public report (privacy-reviewed)](results/v1.2-bionic-12runs/REPORT.md)
-- [Anonymized results](results/v1.2-bionic-12runs/results.csv)
-- [Reproduction and limitations](docs/REPRODUCING.md)
-
-## Local checks, no LLM requests
-
-Python 3.10+ and Git for optional benchmark tooling (no third-party Python dependencies).
+離線測試：
 
 ```sh
+python3 -B -m unittest tests/test_swarm_runtime.py -v
 python3 -B tools/verify_release.py
 python3 -B tools/privacy_check.py
 cd benchmark
@@ -53,16 +43,24 @@ python3 -B -m unittest discover -s tests -v
 python3 -B bench.py list --pilot
 ```
 
-The original benchmark includes 29 scenarios and 52 evaluator self-tests. Passing these tests is not evidence of LLM behavior. Review candidate code and execute tests in a disposable environment; the evaluator is not an OS sandbox.
+Runtime 命令列範例（需要先設定 Host bridge）：
 
-## Roadmap
+```sh
+PYTHONPATH=skills/swarm-it/scripts python3 -m swarm_runtime.cli capabilities --project self
+PYTHONPATH=skills/swarm-it/scripts python3 -m swarm_runtime.cli models
+```
 
-- V0.1.0: Bionic-only source distribution and public documentation.
-- V0.2 (local Skills 1.2): explicit worker command approval selection before dispatch; automatic mode application remains unverified.
-- Future: independent variants for other agent frameworks, **no cross-framework interoperation**. Not part of this release.
+## 實機驗證狀態
 
-## License and publication status
+- 已實際觀察到本地 NemoChonk 精確 Model ID、獨立 Session 建立、建立後狀態與模型回讀、兩個不同 Task 的 Session 同時 `Running`、完成後 `Idle`、以及封存回讀。
+- 這些證據不代表權限模式已自動設定或權限 API 已驗證。Permission Configuration／Permission Inspection 在目前文件化原生介面中仍為 `unknown`；受限操作必須 fail-closed。
+- Mock 測試只證明 Runtime 邏輯；實機整合與 Mock 測試分開記錄。完整 T01–T18 狀態見 [驗收矩陣](docs/ACCEPTANCE.md)，未執行項目不標為 PASS。
+- 歷史 V1.2 benchmark 的 12 次執行與分數不變，不作為本版新 Runtime 的實機驗證。
 
-Licensed under the [MIT License](LICENSE). Copyright (c) 2027 owo0324-owo. This is an experimental release candidate, not a stable or security-certified release. See [publication checklist](docs/PUBLISH.md), [safety and disclaimer](SAFETY.md), and [security reporting](SECURITY.md). Independent community project; not affiliated with or endorsed by Bionic, LM Studio, or model/engine providers.
+## Repository 與隱私
 
-[RC1 pilot / RC2 limitations](docs/WORKER_PERMISSION_PILOT_2027-01-02.md)
+正式 Repository：`owo0324-owo/swarm-skills`。不要上傳私人資料、API Key、Token、憑證、本機 Session 記錄或敏感設定；Runtime 状態檔應放在 Repository 外或由 `.gitignore` 排除。公開文件只保留去識別化的能力與測試摘要。
+
+## 授權
+
+採用 [MIT 授權](LICENSE)，Copyright (c) 2027 owo0324-owo。本版仍為實驗性發行，不是安全認證或穩定版保證。

@@ -1,7 +1,7 @@
 {
-  "release": "0.2.0-experimental",
+  "release": "0.3.0-experimental",
   "scope": "Bionic only",
-  "skill_revision": "swarm-explore historical V2.2 instructions plus version marker; swarm-it RC2 instructions, local version 1.2 (native validation NOT_RUN)",
+  "skill_revision": "swarm-explore 維持歷史 V2.2；swarm-it 本機 1.3，含可執行 Session lifecycle Runtime",
   "benchmark_revision": "1.2 unchanged",
   "historical_result_scope": "12 native runs; 4 matched triads; E01/S02 only",
   "source_archives": {
@@ -9,8 +9,6 @@
     "Swarm-Benchmark-V1.2-Bionic-12Runs-GitHub.zip": "19c3eb753a7231195e7530f0a37f017d5199404c81dfbff75cb390b2be916b8e"
   },
   "sha256": {
-    "skills/swarm-explore/SKILL.md": "3ac3f10de8466fe81bedeb966c0987a4541c2b05eebc447beb03d114b5a13eeb",
-    "skills/swarm-it/SKILL.md": "111c3e10757834a2c8b42e0a425c30bdde98e836d81752b581e608357ea6d9eb",
     "benchmark/PILOT_PROTOCOL.md": "99fa805b2a0445014b43ab19c429538a1b44b3e5cff47276d24659b284490cdc",
     "benchmark/PILOT_V11_AUDIT.md": "025dc987a86cec1819e19ae2ff622a4ae12602619781dc9e91cba317f3ca31c9",
     "benchmark/PILOT_V1_AUDIT.md": "cd4e376522bfbdcb66fdbc20a8c712b0e01321d8f96d4fbacf3d35420b6f8efb",
@@ -29,16 +27,25 @@
     "benchmark/fixtures/project/tests/test_lab.py": "9c86effaff624ac91c41b41d3770dd2b6718ce63cdb55bbf087c11c8a8d65f4e",
     "benchmark/scenarios.json": "be803cdc726890bff9b52119e36997c0504f6b9928e1b447d4ae2d36d80c533b",
     "benchmark/semantic_oracle/probe.py": "324e30607adfc8b612de504d6c8f7d097e441170f1a55f4d1adf8426d36503ac",
-    "benchmark/skills/swarm-explore/SKILL.md": "cd803613d7f38c506cf7bc666072133c0001bef7f048543b484311109ad2baf5",
-    "benchmark/skills/swarm-it/SKILL.md": "24ade144ef68e08f817a9fabd06a4ea16dd452cd6e23266086db7e2613054d67",
     "benchmark/skills-v2.1/swarm-explore/SKILL.md": "9bfc5cb052a1c63a4439c71605e23d803315d659c7b09b44861e6d307d36f41a",
     "benchmark/skills-v2.1/swarm-it/SKILL.md": "67536ce8e7fb9bc57502753592c528c5cc06cff80bc30fe25e73641a6ad249fd",
+    "benchmark/skills/swarm-explore/SKILL.md": "cd803613d7f38c506cf7bc666072133c0001bef7f048543b484311109ad2baf5",
+    "benchmark/skills/swarm-it/SKILL.md": "24ade144ef68e08f817a9fabd06a4ea16dd452cd6e23266086db7e2613054d67",
     "benchmark/tests/test_bench.py": "b4208c1254c402e2a4872a0a877aa794e2c2934a3dc7319fc7287c0f01581eab",
     "results/v1.2-bionic-12runs/REPORT.md": "4fb9509e3e0f29a3a0ba2077fa1f2a869431b24ef001e714da1a30b8ffc0dba4",
     "results/v1.2-bionic-12runs/benchmark-report-v1.2-raw.md": "65a142789afc14ad3a5603910c551efa4a14d6f1840143c50866428fd1fd2647",
     "results/v1.2-bionic-12runs/checks.json": "aade08664c6ceccfae29d0cab712851e0a6ee0c69f2fb763c6f7e5eb434baaf6",
     "results/v1.2-bionic-12runs/results.csv": "0c4b4e20480401215005d6927ab9d3e332987b43c670d1476eda7511e94eeb41",
-    "results/v1.2-bionic-12runs/semantic-summary.json": "0e8f0a8bc44062ba8ae4da3bfebf3241eaf791be3bf203edd51bca7e41b205ad"
+    "results/v1.2-bionic-12runs/semantic-summary.json": "0e8f0a8bc44062ba8ae4da3bfebf3241eaf791be3bf203edd51bca7e41b205ad",
+    "skills/swarm-explore/SKILL.md": "3ac3f10de8466fe81bedeb966c0987a4541c2b05eebc447beb03d114b5a13eeb",
+    "skills/swarm-it/SKILL.md": "8c101d8c1cd11428c9e78970ea41739dd0dd15faa1e0a14ee2d6d6d5a7647a90",
+    "skills/swarm-it/scripts/swarm_runtime/__init__.py": "982289e4ffda98363b243c33cf2db743209e21eb1cad014104ade8811e9371b1",
+    "skills/swarm-it/scripts/swarm_runtime/cli.py": "1525f581867325c5812fe494ad6dd780585d603f7d17504e41e8930b008c0d5f",
+    "skills/swarm-it/scripts/swarm_runtime/host.py": "e31463032cf8182f9c96813c96e5c5072585355dd11315c96c2409d9497e2b6b",
+    "skills/swarm-it/scripts/swarm_runtime/identity.py": "488b108d76048a5cbe67d10c77b2b1d9d31bb1aa62ecf955e8262192ee912396",
+    "skills/swarm-it/scripts/swarm_runtime/manager.py": "77a1060efc929b884ae36a5d2e1440193293df435c9ce18d24039bffa866f6e8",
+    "skills/swarm-it/scripts/swarm_runtime/state.py": "55c165b90e7cb7115c010fc6e15266c48496d43465f71b5be2641827705ca4a9",
+    "skills/swarm-it/scripts/swarm_runtime/workspace.py": "e88267aee537a890b572572e1364a25f80a3ce6ab76c414d23db8fd7d28cdab7"
   },
   "license": "MIT",
   "copyright": "Copyright (c) 2027 owo0324-owo",
@@ -48,8 +55,10 @@
     "change": "Removed an unrelated restored non-test model identifier and added a privacy notice. Numerical evidence unchanged."
   },
   "historical_comparator_revision": "Frozen V2.2 and V2.1 in benchmark/; historical results do not validate current swarm-it",
-  "worker_permission_validation": "NOT_RUN",
-  "candidate_revision": "rc2",
-  "local_skill_version": "1.2",
-  "previous_prompt_level_pilot": "docs/WORKER_PERMISSION_PILOT_2027-01-02.md"
+  "worker_permission_validation": "PARTIAL_NATIVE",
+  "candidate_revision": "session-lifecycle-v1",
+  "local_skill_version": "1.3",
+  "previous_prompt_level_pilot": "docs/WORKER_PERMISSION_PILOT_2027-01-02.md",
+  "native_validation_scope": "已觀察 Session 建立、模型選擇、狀態回讀、唯讀派遣、並行執行與封存；權限設定／查詢未驗證",
+  "offline_runtime_tests": "17 項 unittest 測試通過；歷史 benchmark 52 項測試通過"
 }

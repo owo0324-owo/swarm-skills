@@ -1,0 +1,332 @@
+#!/usr/bin/env python3
+"""以隔離 Fake Host（模擬 Host）執行 Session lifecycle 回歸測試。"""
+from __future__ import annotations
+
+import sys
+import tempfile
+import threading
+import unittest
+from dataclasses import replace
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "skills" / "swarm-it" / "scripts"))
+
+from swarm_runtime.host import (
+    BionicToolAdapter,
+    CapabilityState,
+    HostCapabilities,
+    HostError,
+    HostSession,
+    ModelInfo,
+    PermissionInspection,
+    bionic_capabilities,
+)
+from swarm_runtime.manager import (
+    DuplicateDispatchError,
+    PermissionDenied,
+    ResultVerificationError,
+    SessionManager,
+)
+from swarm_runtime.workspace import GitWorktreeAllocator
+
+MODEL_ID = "local:example/NemoChonk-Nano-95B-A7B-IQ3_XXS.gguf"
+
+
+class FakeHost:
+    def __init__(self, permission_inspection: CapabilityState = CapabilityState.SUPPORTED):
+        self.capabilities = HostCapabilities(
+            session_creation=CapabilityState.SUPPORTED,
+            model_selection=CapabilityState.SUPPORTED,
+            permission_configuration=CapabilityState.UNSUPPORTED,
+            permission_inspection=permission_inspection,
+            task_dispatch=CapabilityState.SUPPORTED,
+            session_status_inspection=CapabilityState.SUPPORTED,
+            session_cancellation=CapabilityState.SUPPORTED,
+            session_archive=CapabilityState.SUPPORTED,
+            concurrent_execution=CapabilityState.SUPPORTED,
+            model_listing=CapabilityState.SUPPORTED,
+        )
+        self.models = [ModelInfo(model_id=MODEL_ID, name="NemoChonk", local=True, available=True)]
+        self.sessions: dict[str, HostSession] = {}
+        self.create_calls: list[str] = []
+        self.send_calls: list[str] = []
+        self.permission_allowed: bool | None = True
+        self.lock = threading.Lock()
+
+    def list_models(self) -> list[ModelInfo]:
+        return list(self.models)
+
+    def create_session(self, project_id: str, title: str, prompt: str, model_id: str | None = None):
+        with self.lock:
+            session_id = f"session-{len(self.sessions) + 1}"
+            self.create_calls.append(session_id)
+            self.sessions[session_id] = HostSession(
+                project_id=project_id,
+                session_id=session_id,
+                title=title,
+                status="Idle",
+                model_id=model_id,
+            )
+            return self.sessions[session_id]
+
+    def inspect_session(self, project_id: str, session_id: str) -> HostSession:
+        return self.sessions[session_id]
+
+    def inspect_permissions(self, project_id: str, session_id: str, operation: str) -> PermissionInspection:
+        return PermissionInspection(
+            operation=operation,
+            allowed=self.permission_allowed,
+            mode="fake-verified" if self.permission_allowed is not None else None,
+            evidence="fake-host-inspection",
+        )
+
+    def send_prompt(self, project_id: str, session_id: str, prompt: str) -> HostSession:
+        with self.lock:
+            self.send_calls.append(session_id)
+            self.sessions[session_id].status = "Running"
+            return self.sessions[session_id]
+
+    def wait_for_session(self, project_id: str, session_id: str, timeout_seconds: int = 30) -> HostSession:
+        self.sessions[session_id].status = "Idle"
+        return self.sessions[session_id]
+
+    def cancel_session(self, project_id: str, session_id: str) -> HostSession:
+        self.sessions[session_id].status = "Cancelled"
+        return self.sessions[session_id]
+
+    def archive_session(self, project_id: str, session_id: str) -> HostSession:
+        self.sessions[session_id].archived = True
+        self.sessions[session_id].status = "Archived"
+        return self.sessions[session_id]
+
+    def set_session_model(self, project_id: str, session_id: str, model_id: str) -> HostSession:
+        self.sessions[session_id].model_id = model_id
+        return self.sessions[session_id]
+
+
+class SessionLifecycleTests(unittest.TestCase):
+    def setUp(self):
+        self.tempdir = tempfile.TemporaryDirectory()
+        self.host = FakeHost()
+        self.manager = SessionManager(
+            self.host,
+            Path(self.tempdir.name) / "state.json",
+            max_workers=2,
+            default_model_id=MODEL_ID,
+        )
+
+    def tearDown(self):
+        self.tempdir.cleanup()
+
+    def identify(self, task_id: str, contract: str = "獨立任務"):
+        return self.manager.identify_task(task_id=task_id, contract=contract, project_id="project-test")
+
+    def allocate(self, task_id: str):
+        return self.manager.allocate_session(task_id=task_id, initialization_prompt="只建立 Session，不要執行任務。")
+
+    def test_t01_model_preflight_uses_exact_local_model(self):
+        self.assertEqual(self.manager.preflight_model().model_id, MODEL_ID)
+        self.assertTrue(self.manager.preflight_model().local)
+
+    def test_t02_t03_t09_session_precedes_permission_verification(self):
+        self.identify("task-create")
+        events = []
+        original_create = self.host.create_session
+        original_inspect = self.host.inspect_permissions
+
+        def create(*args, **kwargs):
+            events.append("create")
+            return original_create(*args, **kwargs)
+
+        def inspect(*args, **kwargs):
+            events.append("permission")
+            return original_inspect(*args, **kwargs)
+
+        self.host.create_session = create
+        self.host.inspect_permissions = inspect
+        self.allocate("task-create")
+        self.manager.verify_permissions("task-create", operation="read_only")
+        self.assertEqual(events, ["create", "permission"])
+        self.assertEqual(len(self.host.create_calls), 1)
+
+    def test_t04_t08_restricted_operation_fails_closed_without_permission_api(self):
+        host = FakeHost(permission_inspection=CapabilityState.UNSUPPORTED)
+        manager = SessionManager(host, Path(self.tempdir.name) / "unknown.json", default_model_id=MODEL_ID)
+        manager.identify_task(task_id="task-denied", contract="寫入", project_id="project-test")
+        manager.allocate_session(task_id="task-denied", initialization_prompt="只建立 Session。")
+        manager.verify_permissions("task-denied", operation="write")
+        with self.assertRaises(PermissionDenied):
+            manager.dispatch(task_id="task-denied", prompt="寫入", operation="write")
+        manager.dispatch(task_id="task-denied", prompt="唯讀", operation="read_only")
+        self.assertEqual(len(host.send_calls), 1)
+
+    def test_t05_t16_different_tasks_have_distinct_identity_bindings(self):
+        self.identify("task-a", "任務 A")
+        self.identify("task-b", "任務 B")
+        self.allocate("task-a")
+        self.allocate("task-b")
+        session_a = self.manager.get_session("task-a")
+        session_b = self.manager.get_session("task-b")
+        self.assertNotEqual(session_a.session_id, session_b.session_id)
+        self.assertNotEqual(session_a.worker_id, session_b.worker_id)
+        self.assertNotEqual(session_a.workspace_id, session_b.workspace_id)
+        self.assertEqual(session_a.task_id, "task-a")
+        self.assertEqual(session_b.task_id, "task-b")
+
+    def test_t06_same_task_reuses_only_its_active_session(self):
+        self.identify("task-continue", "同一交付契約")
+        self.allocate("task-continue")
+        first = self.manager.get_session("task-continue")
+        self.allocate("task-continue")
+        second = self.manager.get_session("task-continue")
+        self.assertEqual(first.session_id, second.session_id)
+        self.assertEqual(len(self.host.create_calls), 1)
+
+    def test_t07_t14_parallel_capacity_and_queue(self):
+        manager = SessionManager(self.host, Path(self.tempdir.name) / "queue.json", max_workers=1, default_model_id=MODEL_ID)
+        manager.identify_task(task_id="task-1", contract="一", project_id="project-test")
+        manager.identify_task(task_id="task-2", contract="二", project_id="project-test")
+        manager.allocate_session(task_id="task-1", initialization_prompt="建立")
+        queued = manager.allocate_session(task_id="task-2", initialization_prompt="建立")
+        self.assertEqual(queued.state, "queued")
+        self.assertEqual(len(self.host.sessions), 1)
+        self.assertIsNone(manager.get_session("task-2"))
+
+    def test_t11_duplicate_dispatch_is_rejected(self):
+        self.identify("task-dispatch")
+        self.allocate("task-dispatch")
+        self.manager.verify_permissions("task-dispatch", operation="read_only")
+        self.manager.dispatch(task_id="task-dispatch", prompt="第一次", operation="read_only")
+        with self.assertRaises(DuplicateDispatchError):
+            self.manager.dispatch(task_id="task-dispatch", prompt="重複", operation="read_only")
+        self.assertEqual(len(self.host.send_calls), 1)
+
+    def test_t12_t15_archived_session_is_never_reused(self):
+        self.identify("task-old")
+        self.allocate("task-old")
+        self.manager.verify_permissions("task-old", operation="read_only")
+        self.manager.dispatch(task_id="task-old", prompt="執行", operation="read_only")
+        self.manager.wait("task-old")
+        self.manager.verify_result("task-old", verifier=lambda session: True)
+        self.manager.archive("task-old")
+        self.identify("task-new")
+        self.allocate("task-new")
+        self.assertNotEqual(
+            self.manager.get_session("task-old").session_id,
+            self.manager.get_session("task-new").session_id,
+        )
+        self.assertTrue(self.manager.get_session("task-old").archived)
+
+    def test_t13_concurrent_allocation_has_one_winner(self):
+        self.identify("task-race")
+        barrier = threading.Barrier(2)
+        errors = []
+
+        def allocate():
+            try:
+                barrier.wait()
+                self.allocate("task-race")
+            except Exception as error:
+                errors.append(error)
+
+        threads = [threading.Thread(target=allocate) for _ in range(2)]
+        for thread in threads:
+            thread.start()
+        for thread in threads:
+            thread.join()
+        self.assertEqual(errors, [])
+        self.assertEqual(len(self.host.create_calls), 1)
+        self.assertEqual(len(self.manager.list_sessions()), 1)
+
+    def test_t17_host_capability_fallback_does_not_require_permission_api(self):
+        host = FakeHost(permission_inspection=CapabilityState.UNSUPPORTED)
+        manager = SessionManager(host, Path(self.tempdir.name) / "fallback.json", default_model_id=MODEL_ID)
+        manager.identify_task(task_id="task-fallback", contract="唯讀", project_id="project-test")
+        manager.allocate_session(task_id="task-fallback", initialization_prompt="建立")
+        manager.verify_permissions("task-fallback", operation="read_only")
+        manager.dispatch(task_id="task-fallback", prompt="唯讀", operation="read_only")
+        self.assertEqual(len(host.send_calls), 1)
+
+    def test_worktree_identity_is_isolated_per_task(self):
+        with tempfile.TemporaryDirectory() as directory:
+            repository = Path(directory) / "repo"
+            repository.mkdir()
+            import subprocess
+            subprocess.run(["git", "init", "-q", str(repository)], check=True)
+            subprocess.run(["git", "-C", str(repository), "config", "user.email", "fixture@example.invalid"], check=True)
+            subprocess.run(["git", "-C", str(repository), "config", "user.name", "Test"], check=True)
+            (repository / "README.md").write_text("test\n", encoding="utf-8")
+            subprocess.run(["git", "-C", str(repository), "add", "README.md"], check=True)
+            subprocess.run(["git", "-C", str(repository), "commit", "-qm", "initial"], check=True)
+            allocator = GitWorktreeAllocator(repository)
+            first = allocator.create("task-worktree-a")
+            second = allocator.create("task-worktree-b")
+            self.assertNotEqual(first.path, second.path)
+            self.assertNotEqual(first.workspace_id, second.workspace_id)
+            self.assertTrue(Path(first.path).is_dir())
+            self.assertTrue(Path(second.path).is_dir())
+
+    def test_t07_unknown_concurrency_degrades_to_serial(self):
+        self.host.capabilities = replace(self.host.capabilities, concurrent_execution=CapabilityState.UNKNOWN)
+        manager = SessionManager(self.host, Path(self.tempdir.name) / "serial.json", max_workers=2, default_model_id=MODEL_ID)
+        manager.identify_task(task_id="serial-a", contract="一", project_id="project-test")
+        manager.identify_task(task_id="serial-b", contract="二", project_id="project-test")
+        manager.allocate_session(task_id="serial-a", initialization_prompt="建立")
+        queued = manager.allocate_session(task_id="serial-b", initialization_prompt="建立")
+        self.assertEqual(queued.state, "queued")
+        self.assertEqual(len(self.host.sessions), 1)
+
+    def test_permission_denied_blocks_even_read_only(self):
+        self.host.permission_allowed = False
+        self.identify("task-explicit-denied")
+        self.allocate("task-explicit-denied")
+        self.manager.verify_permissions("task-explicit-denied", operation="read_only")
+        with self.assertRaises(PermissionDenied):
+            self.manager.dispatch(task_id="task-explicit-denied", prompt="唯讀", operation="read_only")
+        self.assertEqual(self.host.send_calls, [])
+
+    def test_dispatch_failure_does_not_retry(self):
+        self.identify("task-dispatch-failure")
+        self.allocate("task-dispatch-failure")
+        self.manager.verify_permissions("task-dispatch-failure", operation="read_only")
+        def fail_send(*args, **kwargs):
+            self.host.send_calls.append(args[1])
+            raise HostError("派遣結果不明")
+        self.host.send_prompt = fail_send
+        with self.assertRaises(Exception):
+            self.manager.dispatch(task_id="task-dispatch-failure", prompt="執行", operation="read_only")
+        self.assertEqual(self.manager.get_session("task-dispatch-failure").state, "dispatch_unknown")
+        self.assertEqual(len(self.host.send_calls), 1)
+
+    def test_state_survives_manager_restart(self):
+        self.identify("task-restart")
+        self.allocate("task-restart")
+        restarted = SessionManager(self.host, Path(self.tempdir.name) / "state.json", default_model_id=MODEL_ID)
+        self.assertEqual(restarted.get_session("task-restart").session_id, self.manager.get_session("task-restart").session_id)
+        self.assertEqual(len(self.host.create_calls), 1)
+
+    def test_archive_requires_result_verification(self):
+        self.identify("task-not-verified")
+        self.allocate("task-not-verified")
+        with self.assertRaises(ResultVerificationError):
+            self.manager.archive("task-not-verified")
+        self.assertFalse(self.manager.get_session("task-not-verified").archived)
+
+    def test_bionic_adapter_parses_native_creation_and_status(self):
+        def caller(name, args):
+            if name == "session_control.create_session":
+                return "Created session project-live/session-live probe."
+            if name == "introspection.read_session":
+                return "Status: Idle\nModel: local:example/NemoChonk-Nano-95B-A7B-IQ3_XXS.gguf\n"
+            raise HostError("unexpected")
+        adapter = BionicToolAdapter(caller, capabilities=bionic_capabilities())
+        created = adapter.create_session("project-live", "probe", "只建立", MODEL_ID)
+        inspected = adapter.inspect_session("project-live", "session-live")
+        self.assertEqual(created.session_id, "session-live")
+        self.assertEqual(inspected.status, "Idle")
+        self.assertEqual(inspected.model_id, MODEL_ID)
+
+
+if __name__ == "__main__":
+    unittest.main()

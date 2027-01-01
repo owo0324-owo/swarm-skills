@@ -1,5 +1,14 @@
 # Changelog
 
+## v0.3.0-experimental / swarm-it Skill 1.3 — 2027-01-02
+
+- 修正 Permission Preflight Deadlock：先建立尚未派工的 Worker Session，再查證權限；受限操作 fail-closed，不阻擋 Session 建立。
+- 修正 Session Isolation Failure：以唯一 Task ID 綁定 Session、Worker 與 Workspace，不同任務不得共用執行中 Session，相同任務才可重用。
+- 新增可執行 Host Adapter、Session Manager、原子狀態儲存、佇列、重複派遣防護與 Git Worktree 隔離。
+- Host 並行能力未證實時自動串行；權限查詢 unavailable 時提供降級，不偽造權限證據。
+- 新增 17 項離線回歸測試與 CLI 入口；實機已驗證模型、Session 建立、狀態回讀、兩工作階段同時 Running 與封存，但權限設定／查詢 API 仍未驗證。
+- 保留歷史 benchmark、frozen comparator、既有 tag 與歷史結果；swarm-explore 不改寫。
+
 ## v0.2.0-experimental / local Skills 1.2 — 2027-01-02
 
 - Publish RC2 worker-permission instructions as an experimental update; native automatic application remains unverified. RC1 prompt-level results and limitations are documented separately.

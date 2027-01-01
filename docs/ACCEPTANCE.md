@@ -1,0 +1,28 @@
+# T01–T18 acceptance matrix / 完整驗收矩陣
+
+狀態定義：PASS 表示該項有可稽核執行證據；PARTIAL 表示部分範圍已驗證但完整契約未通過；NOT_RUN 表示尚未執行。Mock 測試與實機 Host 測試分開標示。
+
+| ID | 驗收項目 | 狀態 | 執行證據 |
+|---|---|---|---|
+| T01 | 本地模型可用性預檢 | PASS（離線＋實機） | models.list／get_info 取得精確本地 Model ID；Runtime 精確比對測試通過。 |
+| T02 | 建立獨立 Worker Session | PASS（實機） | 原生 create_session 成功回傳獨立 Session，初次提示已送出。 |
+| T03 | Session 建立後驗證實際權限 | PARTIAL | 已驗證建立後模型與狀態回讀；Permission Inspection unavailable，實際權限模式未能完整驗證。 |
+| T04 | 權限不足時正確限制操作 | PARTIAL（離線 PASS，實機 NOT_RUN） | Fake Host 測試 write 在 permission unknown 時被拒；未嘗試未授權的實機寫入。 |
+| T05 | 不同任務使用不同 Session | PASS（離線＋實機） | 兩個 Task 建立不同 Session，並同時觀察 Running。 |
+| T06 | 同一任務可延續原 Session | PASS（離線＋實機） | send_prompt 後原 Session ID 不變；Runtime 重用測試通過。 |
+| T07 | 多 Worker 真實並行執行 | PASS（實機，限定本次） | 兩個不同 Session 同時顯示 Running；離線容量與降級測試也通過。 |
+| T08 | Host 缺少權限 API 時合理降級 | PASS（離線＋限定實機） | unknown 時只阻擋受限操作；實機唯讀派遣成功，不宣稱權限已驗證。 |
+| T09 | Permission Preflight Deadlock 不再發生 | PASS（離線＋實機） | 建立事件先於權限查詢；實機未先取得權限證據即可建立 Session。 |
+| T10 | 既有功能 Regression Test | PASS（離線） | 原 benchmark evaluator self-tests 與 release 檢查另行執行；結果見最終報告。 |
+| T11 | 防止 Duplicate Dispatch | PASS（離線） | 執行中重複派遣被拒，Host send 次數維持 1；實機重複派遣 NOT_RUN。 |
+| T12 | 防止 Stale Session Reuse | PASS（離線） | 封存 Session 不重用；Host 已封存或狀態不明時拒絕自動重用。 |
+| T13 | 防止 Race Condition | PASS（離線） | 同 Task 並行分配只有一個建立勝出；原子狀態與 reservation 測試通過。 |
+| T14 | Worker 資源不足時正確排隊 | PASS（離線） | 容量不足進入 queued，不建立額外 Session；未知並行能力降為串行。 |
+| T15 | Session Archive 與狀態一致性 | PASS（離線＋實機） | 只有 result_verified 才封存；實機 archived 清單回讀一致。 |
+| T16 | Task、Session、Worker Identity 正確綁定 | PASS（離線） | 四種 ID 的唯一性與 Task 綁定測試通過；實機只觀察 Host ID，不宣稱完整 Runtime 連線驗證。 |
+| T17 | Bionic Host 實際整合測試 | PASS（限定範圍） | 實際 create、model、read、send、wait、archive 與並行觀察；權限 API 與取消測試未完成。 |
+| T18 | 正式安裝版本 Smoke Test | PASS（限定 Smoke 範圍） | 官方 skill.install 與 skill.list 確認啟用；安裝版 CLI 執行成功；實機 Worker 模型／狀態回讀與封存一致。 |
+
+## 實機證據保存與隱私
+
+實機 Session ID、原始 transcript 與本機狀態檔保留在本機，不進入 GitHub。公開文件只保留能力狀態與去識別化摘要。完整最終報告會列出未完成項目與 Rollback 方法。

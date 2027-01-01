@@ -20,6 +20,8 @@ jobs:
         run: python3 -B tools/verify_release.py
       - name: Public package privacy checks
         run: python3 -B tools/privacy_check.py
+      - name: Session lifecycle regression tests
+        run: python3 -B -m unittest tests/test_swarm_runtime.py -v
       - name: Benchmark evaluator self-tests
         working-directory: benchmark
         run: python3 -B -m unittest discover -s tests -v
