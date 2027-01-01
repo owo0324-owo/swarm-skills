@@ -1,7 +1,7 @@
 {
-  "release": "0.1.0-experimental",
+  "release": "0.2.0-experimental",
   "scope": "Bionic only",
-  "skill_revision": "2.2 byte-identical; first public packaging release 0.1",
+  "skill_revision": "swarm-explore historical V2.2 instructions plus version marker; swarm-it RC2 instructions, local version 1.2 (native validation NOT_RUN)",
   "benchmark_revision": "1.2 unchanged",
   "historical_result_scope": "12 native runs; 4 matched triads; E01/S02 only",
   "source_archives": {
@@ -9,8 +9,8 @@
     "Swarm-Benchmark-V1.2-Bionic-12Runs-GitHub.zip": "19c3eb753a7231195e7530f0a37f017d5199404c81dfbff75cb390b2be916b8e"
   },
   "sha256": {
-    "skills/swarm-explore/SKILL.md": "cd803613d7f38c506cf7bc666072133c0001bef7f048543b484311109ad2baf5",
-    "skills/swarm-it/SKILL.md": "24ade144ef68e08f817a9fabd06a4ea16dd452cd6e23266086db7e2613054d67",
+    "skills/swarm-explore/SKILL.md": "3ac3f10de8466fe81bedeb966c0987a4541c2b05eebc447beb03d114b5a13eeb",
+    "skills/swarm-it/SKILL.md": "111c3e10757834a2c8b42e0a425c30bdde98e836d81752b581e608357ea6d9eb",
     "benchmark/PILOT_PROTOCOL.md": "99fa805b2a0445014b43ab19c429538a1b44b3e5cff47276d24659b284490cdc",
     "benchmark/PILOT_V11_AUDIT.md": "025dc987a86cec1819e19ae2ff622a4ae12602619781dc9e91cba317f3ca31c9",
     "benchmark/PILOT_V1_AUDIT.md": "cd4e376522bfbdcb66fdbc20a8c712b0e01321d8f96d4fbacf3d35420b6f8efb",
@@ -46,5 +46,10 @@
     "file": "results/v1.2-bionic-12runs/REPORT.md",
     "source_sha256": "138080b6fede62cd5781f7e751468ce141d781093a672e69ead817f121b6bceb",
     "change": "Removed an unrelated restored non-test model identifier and added a privacy notice. Numerical evidence unchanged."
-  }
+  },
+  "historical_comparator_revision": "Frozen V2.2 and V2.1 in benchmark/; historical results do not validate current swarm-it",
+  "worker_permission_validation": "NOT_RUN",
+  "candidate_revision": "rc2",
+  "local_skill_version": "1.2",
+  "previous_prompt_level_pilot": "docs/WORKER_PERMISSION_PILOT_2027-01-02.md"
 }
