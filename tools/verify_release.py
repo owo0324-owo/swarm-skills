@@ -19,7 +19,7 @@ def require(ok, message):
 
 def verify():
     manifest = json.loads((ROOT/"release-manifest.json").read_text(encoding="utf-8"))
-    require(manifest["release"] == "0.1.0-experimental" and manifest["scope"] == "Bionic only",
+    require(manifest["release"] == "0.2.0-experimental" and manifest["local_skill_version"] == "1.2" and manifest["scope"] == "Bionic only",
             "Wrong release scope.")
     require((ROOT/"VERSION").read_text().strip()==manifest["release"], "Release VERSION mismatch.")
     expected = manifest["sha256"]
@@ -34,9 +34,20 @@ def verify():
                 actual[p.relative_to(ROOT).as_posix()] = digest(p)
     require(set(actual) == set(expected), "Protected file set changed; do not alter historical artifacts.")
     require(actual == expected, "Protected file bytes changed.")
-    for name in ("swarm-explore","swarm-it"):
-        p=f"{name}/SKILL.md"
-        require(actual["skills/"+p] == actual["benchmark/skills/"+p],f"Root skill differs: {name}")
+    explore = "swarm-explore/SKILL.md"
+    worker = "swarm-it/SKILL.md"
+    marker = "\n**Skill 版本：1.2｜公開套件：v0.2.0-experimental**\n".encode("utf-8")
+    root_explore = (ROOT/"skills"/explore).read_bytes()
+    require(root_explore.count(marker) == 1 and root_explore.replace(marker, b"", 1) == (ROOT/"benchmark/skills"/explore).read_bytes(),
+            "Root swarm-explore differs beyond its version marker.")
+    require((ROOT/"skills"/worker).read_bytes().count(marker) == 1, "Missing runtime Skill version marker.")
+    require(actual["benchmark/skills/"+worker] ==
+            "24ade144ef68e08f817a9fabd06a4ea16dd452cd6e23266086db7e2613054d67",
+            "Frozen V2.2 swarm-it comparator changed.")
+    require(actual["skills/"+worker] != actual["benchmark/skills/"+worker],
+            "Root swarm-it should be the new candidate, not the historical comparator.")
+    require(manifest["worker_permission_validation"] == "NOT_RUN",
+            "Native permission-selection behavior must not be claimed as validated.")
     folder=ROOT/"results/v1.2-bionic-12runs"
     with (folder/"results.csv").open(newline="", encoding="utf-8") as f:
         rows=list(csv.DictReader(f))
@@ -66,7 +77,7 @@ def verify():
     for p in folder.iterdir():
         s=p.read_text(encoding="utf-8")
         require(not any(re.search(a,s,re.I) for a in patterns),f"Potential identifying content: {p.name}")
-    print(f"PASS: {len(expected)} protected files, both V2.2 skills unchanged, 12 historical runs, 4 triads, 11/12 All PASS.")
+    print(f"PASS: {len(expected)} protected files, swarm-explore instructions unchanged, swarm-it current release distinct from frozen V2.2; 12 historical runs, 4 triads, 11/12 All PASS.")
     print("No model requests. Public-data checks are narrow, not a security guarantee.")
 
 if __name__=="__main__":
