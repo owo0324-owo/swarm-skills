@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field, fields
 from datetime import datetime, timezone
+from pathlib import Path
 import hashlib
 import re
 
@@ -36,9 +37,14 @@ class TaskRecord:
     worker_id: str | None = None
     workspace_id: str | None = None
     model_id: str | None = None
+    write_scope: bool = False
     dispatch_count: int = 0
     created_at: str = ""
     updated_at: str = ""
+
+    def __post_init__(self):
+        if self.repository:
+            self.repository = str(Path(self.repository).resolve())
 
     @classmethod
     def create(cls, task_id: str, contract: str, project_id: str, repository: str = "") -> "TaskRecord":
@@ -144,6 +150,10 @@ class WorkspaceRecord:
     path: str
     worktree: bool = False
     branch: str | None = None
+
+    def __post_init__(self):
+        if self.repository:
+            self.repository = str(Path(self.repository).resolve())
 
     @classmethod
     def from_dict(cls, data: dict) -> "WorkspaceRecord":

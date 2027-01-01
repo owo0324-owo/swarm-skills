@@ -1,5 +1,14 @@
 # Changelog
 
+## v0.3.2-experimental / swarm-it Skill 1.3.2 — 2027-01-02
+
+- 未知 operation、Host unknown 與狀態查詢 unavailable 全部 fail-closed，不得重用或派遣。
+- 等待結果 unknown 不再誤判完成；權限重新查詢失敗清除舊授予。
+- `Not archived` 不再被誤判為 Archived，原生回應也逐行驗證。
+- 佇列任務保留原 Worktree 與 write_scope，重新分配不遺失隔離工作區。
+- CLI verify 必須提供獨立 verifier-command，Idle 不單獨構成交付結果驗收。
+- Runtime 回歸測試總數為 38 項。
+
 ## v0.3.1-experimental / swarm-it Skill 1.3.1 — 2027-01-02
 
 - `dispatch_unknown` 與 `create_unknown` 禁止再次派遣、等待或重新分配；建立逾時保留 reservation。

@@ -31,7 +31,13 @@
 - 派遣使用 dispatch_count 與狀態轉換；執行中重複派遣會被拒絕。
 - `dispatch_unknown` 不得再次派遣、等待或自動驗收；`create_unknown` 與舊 `failed` 建立狀態不得再次分配。
 - Session Creation 或 Task Dispatch 回應不確定時保留 `create_unknown`／`dispatch_unknown` 與 reservation，禁止自動重試；逾時也不會釋放容量。
+- 未知 operation、Host unknown 或狀態查詢 unavailable 都 fail-closed，不得重用或派遣。
+- 等待結果 unknown 不得視為 completed，並轉為 dispatch_unknown。
 - 權限授予按 operation 保存，讀取授權不能用於 write 或 git_push；舊全域 verified 紀錄不作為授權證據。
+- 權限重新查詢 unavailable、失敗或 unknown 時清除舊授予。
+- `Not archived` 不得被子字串誤判為 Archived。
+- 佇列任務保存原 WorkspaceRecord 與 write_scope，重新分配時復原原 Worktree。
+- CLI verify 必須提供獨立 verifier-command；Idle 不單獨構成交付結果驗收。
 - 封存只有在 Host 明確回傳 Archived 後才更新本地狀態。
 - 相同 Repository 的並行寫入任務必須傳入 `GitWorktreeAllocator` 建立的 WorkspaceRecord；Runtime 會拒絕缺少獨立工作區的寫入任務。
 

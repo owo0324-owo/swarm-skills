@@ -9,7 +9,7 @@ disable-model-invocation: true
 
 # swarm-it
 
-**Skill 版本：1.3.1｜公開套件：v0.3.1-experimental**
+**Skill 版本：1.3.2｜公開套件：v0.3.2-experimental**
 
 ## 1. 授權與需求
 
@@ -21,6 +21,7 @@ disable-model-invocation: true
 
 - 先辨識 Session Creation（建立 Session）、Model Selection（模型選擇）、Permission Configuration（權限設定）、Permission Inspection（權限查詢）、Task Dispatch（任務派遣）、Session Status Inspection（狀態查詢）、Session Cancellation（取消）、Session Archive（封存）與 Concurrent Execution（並行執行）。
 - 每項能力分別標為 `supported`、`unsupported` 或 `unknown`。`unknown` 不代表可用，也不代表所有 Host 都必須具備該能力。
+- 未知 operation 名稱、Host 狀態 unknown 或狀態查詢 unavailable 都必須 fail-closed，不得重用或派遣。
 - 只執行安全的唯讀探測；建立、派遣、取消或封存等有副作用的能力，必須以實際原生結果確認，不能僅因文件存在就宣稱已驗證。
 - 某項能力 unavailable 時，選擇明確降級：權限查詢 unavailable 只限制受限操作；並行能力 unknown 或 unavailable 時自動串行；狀態查詢不足時禁止自動重用 Session。
 
@@ -57,6 +58,7 @@ disable-model-invocation: true
 - 若 Host 支援原生權限設定，只有在使用者明確授權且能力已驗證時才配置；可在 Session 建立後、派遣前配置並查證。
 - 若 Host 不支援建立前權限設定，允許建立 Session 後再驗證。缺少必要權限時，提供 Host UI 人工授權流程，不偽造權限證據或繞過安全機制。
 - 權限授予必須按 operation 綁定，讀取授權不能用於 write 或 git_push；舊的全域 verified 紀錄不作為授權證據。
+- 權限重新查詢 unavailable、失敗或回傳 unknown 時清除舊授予，不能沿用舊授權。
 - 權限不足只阻擋需要該權限的操作；非受限工作可繼續。預檢失敗或回應不明時停止該流程，不進入無限重試。
 
 ## 6. 可執行 Runtime（可執行執行期）
@@ -65,6 +67,7 @@ disable-model-invocation: true
 - 状態檔只保存 Task、Session、Worker、Workspace ID、操作權限授予引用與生命週期狀態，不保存對話內容、API Key、Token 或憑證。
 - 命令列入口為 `python3 -m swarm_runtime.cli`。Host bridge 必須由使用者設定 `SWARM_BIONIC_TOOL_COMMAND`；本專案不假設 shell 上已有 `bionic_tool` 命令。
 - `BionicToolAdapter` 的權限 configurer／inspector 必須由 Host 整合層明確提供；未提供時只能降級，不能宣稱權限已驗證。
+- CLI `verify` 必須提供獨立 `verifier-command`；Idle 不單獨構成交付結果驗收。可選的 artefact SHA-256 只做完整性檢查。
 - 離線回歸測試：`python3 -B -m unittest tests/test_swarm_runtime.py -v`。Mock 測試只證明邏輯，不替代實機 Host 整合測試。
 
 ## 7. 驗收與封存

@@ -72,6 +72,31 @@ class HostSession:
     permission_mode: str | None = None
 
 
+def is_archived_status(status: str) -> bool:
+    normalized = status.strip().lower()
+    return normalized == "archived" or normalized.startswith("archived ") or normalized.startswith("[archived]")
+
+
+def is_not_archived_status(status: str) -> bool:
+    normalized = status.strip().lower()
+    return normalized == "not archived" or normalized.startswith("not archived ")
+
+
+def is_unknown_status(status: str) -> bool:
+    normalized = status.strip().lower()
+    return not normalized or normalized in {"unknown", "unavailable", "not available", "not_available"}
+
+
+def has_archived_confirmation(output: str) -> bool:
+    for line in output.splitlines():
+        normalized = line.strip()
+        if is_not_archived_status(normalized):
+            continue
+        if is_archived_status(normalized):
+            return True
+    return False
+
+
 @dataclass(frozen=True)
 class PermissionInspection:
     operation: str
@@ -230,7 +255,7 @@ class BionicToolAdapter:
             title="",
             status=status,
             model_id=model_match.group(1).strip() if model_match else None,
-            archived="archived" in status.lower() or "[Archived]" in output,
+            archived=is_archived_status(status) or "[Archived]" in output,
         )
 
     def configure_permissions(self, project_id: str, session_id: str, operation: str, mode: str) -> None:
@@ -270,11 +295,15 @@ class BionicToolAdapter:
         try:
             inspected = self.inspect_session(project_id, session_id)
         except HostError:
-            if not re.search(r"\bArchived\b", output, re.IGNORECASE):
+            if not has_archived_confirmation(output):
                 raise
-        confirmed = bool(re.search(r"\bArchived\b", output, re.IGNORECASE)) or (
-            inspected is not None
-            and (inspected.archived or "archived" in inspected.status.lower())
+        inspected_not_archived = inspected is not None and is_not_archived_status(inspected.status)
+        confirmed = not inspected_not_archived and (
+            has_archived_confirmation(output)
+            or (
+                inspected is not None
+                and (inspected.archived or is_archived_status(inspected.status))
+            )
         )
         if not confirmed:
             raise HostError("Host 未回傳 Archived，禁止更新本地封存狀態。")

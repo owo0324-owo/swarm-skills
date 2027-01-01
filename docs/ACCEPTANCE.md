@@ -28,6 +28,12 @@
 - 25 項 Runtime 測試通過，包括不明派遣重送、操作權限隔離、跨 Project Task 重用、Archived 回傳確認與建立逾時防重複 Worker。
 - 舊全域 verified 紀錄會被忽略，不作為任何操作的授權證據。
 
+## v0.3.2 隔離反例回歸
+
+- 38 項 Runtime 測試通過，覆蓋未知 operation、Host unknown、等待 unknown、權限重新查詢失敗、Not archived、佇列 Worktree 保留及 CLI 獨立 verifier。
+- Host 狀態查詢能力 unknown 也禁止重用或派遣。
+- CLI verify 必須提供 verifier-command；Idle 不單獨構成交付結果驗收， artefact hash 只做完整性檢查。
+
 ## 實機證據保存與隱私
 
 實機 Session ID、原始 transcript 與本機狀態檔保留在本機，不進入 GitHub。公開文件只保留能力狀態與去識別化摘要。完整最終報告會列出未完成項目與 Rollback 方法。

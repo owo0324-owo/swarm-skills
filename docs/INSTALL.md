@@ -1,6 +1,6 @@
 # Install and use / 安裝及使用
 
-## Bionic 實驗版 v0.3.1
+## Bionic 實驗版 v0.3.2
 
 先讀 [安全警告](../SAFETY.md)。不要因選用 Skill 就授權修改生產或私人資料；先使用隔離測試專案，並獨立審查實際行為。
 
@@ -19,6 +19,8 @@ PYTHONPATH=skills/swarm-it/scripts python3 -m swarm_runtime.cli capabilities --p
 ```
 
 目前本機 shell 沒有可直接呼叫的 `bionic_tool` 命令，因此不假設 CLI 可直接連線 Host。bridge 必須只轉呼叫已授權的原生工具，不能讀取私人設定、繞過審查或偽造權限證據。
+
+CLI `verify` 必須提供獨立 `verifier-command`；command 必須在交付結果通過時才回傳 0。可選的 `result-file` 與 `expected-sha256` 只做 artefact 完整性檢查，Idle 不單獨構成語意驗收。
 
 ## 權限與模型
 

@@ -2,11 +2,15 @@
 """以隔離 Fake Host（模擬 Host）執行 Session lifecycle 回歸測試。"""
 from __future__ import annotations
 
+import hashlib
+import io
 import json
+import shlex
 import sys
 import tempfile
 import threading
 import unittest
+from contextlib import redirect_stderr
 from dataclasses import replace
 from pathlib import Path
 
@@ -29,9 +33,12 @@ from swarm_runtime.manager import (
     ResultVerificationError,
     SessionCreationError,
     SessionManager,
+    SessionManagerError,
     StaleSessionError,
     TaskContractConflict,
 )
+from swarm_runtime.cli import main as cli_main
+from swarm_runtime.cli import run_result_verifier, verify_delivery_artifact
 from swarm_runtime.workspace import GitWorktreeAllocator
 
 MODEL_ID = "local:example/NemoChonk-Nano-95B-A7B-IQ3_XXS.gguf"
@@ -428,6 +435,168 @@ class SessionLifecycleTests(unittest.TestCase):
         adapter = BionicToolAdapter(caller, capabilities=bionic_capabilities())
         with self.assertRaises(HostError):
             adapter.archive_session("project-live", "session-live")
+
+    def test_unknown_operation_is_fail_closed(self):
+        self.identify("task-unknown-operation")
+        self.allocate("task-unknown-operation")
+        self.manager.verify_permissions("task-unknown-operation", operation="read_only")
+        with self.assertRaises(PermissionDenied):
+            self.manager.dispatch(task_id="task-unknown-operation", prompt="未知", operation="unknown_operation")
+        self.assertEqual(self.host.send_calls, [])
+
+    def test_unknown_host_status_blocks_session_reuse(self):
+        self.identify("task-unknown-reuse")
+        self.allocate("task-unknown-reuse")
+        session_id = self.manager.get_session("task-unknown-reuse").session_id
+        self.host.sessions[session_id].status = "unknown"
+        with self.assertRaises(StaleSessionError):
+            self.allocate("task-unknown-reuse")
+        self.assertEqual(len(self.host.create_calls), 1)
+
+    def test_unknown_host_status_blocks_dispatch(self):
+        self.identify("task-unknown-dispatch-status")
+        self.allocate("task-unknown-dispatch-status")
+        self.manager.verify_permissions("task-unknown-dispatch-status", operation="read_only")
+        session_id = self.manager.get_session("task-unknown-dispatch-status").session_id
+        self.host.sessions[session_id].status = "unknown"
+        with self.assertRaises(StaleSessionError):
+            self.manager.dispatch(task_id="task-unknown-dispatch-status", prompt="執行", operation="read_only")
+        self.assertEqual(self.host.send_calls, [])
+
+    def test_unknown_wait_result_is_not_completed(self):
+        self.identify("task-unknown-wait")
+        self.allocate("task-unknown-wait")
+        self.manager.verify_permissions("task-unknown-wait", operation="read_only")
+        self.manager.dispatch(task_id="task-unknown-wait", prompt="執行", operation="read_only")
+        self.host.wait_for_session = lambda project_id, session_id, timeout_seconds: HostSession(
+            project_id=project_id,
+            session_id=session_id,
+            title="",
+            status="unknown",
+        )
+        with self.assertRaises(StaleSessionError):
+            self.manager.wait("task-unknown-wait")
+        self.assertEqual(self.manager.get_session("task-unknown-wait").state, "dispatch_unknown")
+        with self.assertRaises(StaleSessionError):
+            self.manager.dispatch(task_id="task-unknown-wait", prompt="重送", operation="read_only")
+        self.assertEqual(len(self.host.send_calls), 1)
+
+    def test_failed_permission_requery_invalidates_old_grant(self):
+        self.identify("task-requery-failure")
+        self.allocate("task-requery-failure")
+        self.manager.verify_permissions("task-requery-failure", operation="write")
+        def fail_inspection(*args, **kwargs):
+            raise HostError("權限重新查詢失敗")
+        self.host.inspect_permissions = fail_inspection
+        with self.assertRaises(PermissionDenied):
+            self.manager.verify_permissions("task-requery-failure", operation="write")
+        with self.assertRaises(PermissionDenied):
+            self.manager.dispatch(task_id="task-requery-failure", prompt="寫入", operation="write")
+        self.assertEqual(self.host.send_calls, [])
+
+    def test_not_archived_is_not_confirmed_archived(self):
+        self.identify("task-not-archived")
+        self.allocate("task-not-archived")
+        self.manager.verify_permissions("task-not-archived", operation="read_only")
+        self.manager.dispatch(task_id="task-not-archived", prompt="執行", operation="read_only")
+        self.manager.wait("task-not-archived")
+        self.manager.verify_result("task-not-archived", verifier=lambda session: True)
+        self.host.archive_session = lambda project_id, session_id: HostSession(
+            project_id=project_id,
+            session_id=session_id,
+            title="",
+            status="Not archived",
+            archived=False,
+        )
+        with self.assertRaises(SessionManagerError):
+            self.manager.archive("task-not-archived")
+        self.assertFalse(self.manager.get_session("task-not-archived").archived)
+
+    def test_queued_task_keeps_original_worktree(self):
+        with tempfile.TemporaryDirectory() as directory:
+            repository = Path(directory) / "repo"
+            repository.mkdir()
+            import subprocess
+            subprocess.run(["git", "init", "-q", str(repository)], check=True)
+            subprocess.run(["git", "-C", str(repository), "config", "user.email", "fixture@example.invalid"], check=True)
+            subprocess.run(["git", "-C", str(repository), "config", "user.name", "Test"], check=True)
+            (repository / "README.md").write_text("test\n", encoding="utf-8")
+            subprocess.run(["git", "-C", str(repository), "add", "README.md"], check=True)
+            subprocess.run(["git", "-C", str(repository), "commit", "-qm", "initial"], check=True)
+            allocator = GitWorktreeAllocator(repository)
+            manager = SessionManager(self.host, Path(self.tempdir.name) / "queued-worktree.json", max_workers=1, default_model_id=MODEL_ID)
+            manager.identify_task(task_id="task-occupy", contract="佔用", project_id="project-test", repository=str(repository))
+            manager.identify_task(task_id="task-queued", contract="排隊", project_id="project-test", repository=str(repository))
+            manager.allocate_session(task_id="task-occupy", initialization_prompt="建立")
+            worktree = allocator.create("task-queued")
+            queued = manager.allocate_session(task_id="task-queued", initialization_prompt="建立", workspace=worktree, write_scope=True)
+            self.assertEqual(queued.state, "queued")
+            self.assertEqual(queued.workspace_id, worktree.workspace_id)
+            manager.verify_permissions("task-occupy", operation="read_only")
+            manager.dispatch(task_id="task-occupy", prompt="執行", operation="read_only")
+            manager.wait("task-occupy")
+            manager.verify_result("task-occupy", verifier=lambda session: True)
+            manager.archive("task-occupy")
+            manager.allocate_queued("建立")
+            allocated = manager.get_session("task-queued")
+            self.assertEqual(allocated.workspace_id, worktree.workspace_id)
+            self.assertEqual(allocated.workspace_id, queued.workspace_id)
+
+    def test_cli_verify_checks_delivery_artifact_hash(self):
+        with tempfile.TemporaryDirectory() as directory:
+            result_file = Path(directory) / "result.txt"
+            result_file.write_bytes(b"delivered-result")
+            expected = hashlib.sha256(result_file.read_bytes()).hexdigest()
+            self.assertTrue(verify_delivery_artifact(str(result_file), expected))
+            with self.assertRaises(ResultVerificationError):
+                verify_delivery_artifact(str(result_file), "0" * 64)
+
+    def test_bionic_not_archived_status_is_not_archived(self):
+        def caller(name, args):
+            if name == "introspection.read_session":
+                return "Status: Not archived\n"
+            raise HostError("unexpected")
+        adapter = BionicToolAdapter(caller, capabilities=bionic_capabilities())
+        self.assertFalse(adapter.inspect_session("project-live", "session-live").archived)
+
+    def test_cli_verifier_command_controls_acceptance(self):
+        session = HostSession(project_id="project-test", session_id="session-test", title="", status="Idle")
+        success = f"{shlex.quote(sys.executable)} -c 'import sys; sys.exit(0)'"
+        failure = f"{shlex.quote(sys.executable)} -c 'import sys; sys.exit(1)'"
+        self.assertTrue(run_result_verifier(success, "task-cli", session))
+        with self.assertRaises(ResultVerificationError):
+            run_result_verifier(failure, "task-cli", session)
+
+    def test_bionic_not_archived_response_is_rejected(self):
+        def caller(name, args):
+            if name == "session_control.set_session_archived":
+                return "Not Archived session-live"
+            if name == "introspection.read_session":
+                return "Status: Idle\n"
+            raise HostError("unexpected")
+        adapter = BionicToolAdapter(caller, capabilities=bionic_capabilities())
+        with self.assertRaises(HostError):
+            adapter.archive_session("project-live", "session-live")
+
+    def test_unknown_status_capability_blocks_reuse_and_dispatch(self):
+        self.host.capabilities = replace(
+            self.host.capabilities,
+            session_status_inspection=CapabilityState.UNKNOWN,
+        )
+        manager = SessionManager(self.host, Path(self.tempdir.name) / "unknown-status-capability.json", default_model_id=MODEL_ID)
+        manager.identify_task(task_id="task-status-capability", contract="狀態", project_id="project-test")
+        manager.allocate_session(task_id="task-status-capability", initialization_prompt="建立")
+        with self.assertRaises(StaleSessionError):
+            manager.allocate_session(task_id="task-status-capability", initialization_prompt="建立")
+        manager.verify_permissions("task-status-capability", operation="read_only")
+        with self.assertRaises(StaleSessionError):
+            manager.dispatch(task_id="task-status-capability", prompt="執行", operation="read_only")
+        self.assertEqual(self.host.send_calls, [])
+
+    def test_cli_verify_requires_independent_verifier(self):
+        with redirect_stderr(io.StringIO()):
+            with self.assertRaises(SystemExit):
+                cli_main(["verify", "--task-id", "task-cli"])
 
 
 if __name__ == "__main__":

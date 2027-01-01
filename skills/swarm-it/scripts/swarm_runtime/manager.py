@@ -13,6 +13,9 @@ from .host import (
     HostError,
     HostSession,
     ModelInfo,
+    is_archived_status,
+    is_not_archived_status,
+    is_unknown_status,
     PermissionDenied,
 )
 from .identity import (
@@ -65,6 +68,7 @@ class DispatchError(SessionManagerError):
 
 
 _RESTRICTED_OPERATIONS = {"write", "shell", "network", "delete", "git_commit", "git_push"}
+_KNOWN_OPERATIONS = {"read_only", *_RESTRICTED_OPERATIONS}
 _ACTIVE_STATES = {"created", "permission_verified", "permission_unknown", "dispatching", "running", "completed", "result_verified", "create_unknown", "dispatch_unknown"}
 
 
@@ -92,6 +96,8 @@ class SessionManager:
     ) -> TaskRecord:
         task_id = task_id or str(uuid.uuid4())
         validate_task_id(task_id)
+        if repository:
+            repository = str(Path(repository).resolve())
         digest = contract_digest(contract)
         with self.store.transaction() as data:
             existing = data["tasks"].get(task_id)
@@ -184,8 +190,29 @@ class SessionManager:
         return sessions + len(data["reservations"])
 
     @staticmethod
+    def _host_archived(session: HostSession) -> bool:
+        if is_not_archived_status(session.status):
+            return False
+        return session.archived or is_archived_status(session.status)
+
+    @staticmethod
+    def _host_status_allows_reuse(status: str) -> bool:
+        normalized = status.strip().lower()
+        return normalized in {"idle", "completed"} or normalized.startswith("running")
+
+    @staticmethod
+    def _host_status_allows_dispatch(status: str) -> bool:
+        return status.strip().lower() in {"idle", "completed"}
+
+    @staticmethod
+    def _validate_operation(operation: str) -> None:
+        if operation not in _KNOWN_OPERATIONS:
+            raise PermissionDenied(f"未知 operation：{operation}，必須 fail-closed。")
+
+    @staticmethod
     def _check_operation_permission(record: dict, operation: str) -> None:
-        grant = record.get("permission_grants", {}).get(operation)
+        SessionManager._validate_operation(operation)
+        grant = (record.get("permission_grants") or {}).get(operation)
         allowed = None
         evidence = ""
         if grant is not None:
@@ -203,6 +230,17 @@ class SessionManager:
             raise PermissionDenied("Host 已明確拒絕此操作。")
         if operation in _RESTRICTED_OPERATIONS and (allowed is not True or not evidence.strip()):
             raise PermissionDenied("受限操作缺少該操作的 Host 權限證據。")
+
+    def _invalidate_permission_grants(self, task_id: str, session_id: str) -> None:
+        with self.store.transaction() as data:
+            record = data["sessions"][session_id]
+            record["permission_grants"] = {}
+            record["updated_at"] = utc_now()
+            task = data["tasks"][task_id]
+            task["state"] = "permission_unknown"
+            task["updated_at"] = utc_now()
+            data["sessions"][session_id] = record
+            data["tasks"][task_id] = task
 
     def _mark_session_archived(self, data: dict, session_id: str) -> None:
         session = data["sessions"].get(session_id)
@@ -233,7 +271,13 @@ class SessionManager:
             raise StaleSessionError("已封存任務不得自動分配新 Session。")
         if task.state in {"create_unknown", "dispatch_unknown", "failed"}:
             raise StaleSessionError("Session 或派遣結果不明，必須人工對帳，禁止再次分配。")
-        if write_scope and (workspace is None or not workspace.worktree):
+        if workspace is None and task.workspace_id:
+            workspace_record = self.store.snapshot()["workspaces"].get(task.workspace_id)
+            if workspace_record is None:
+                raise WorkspaceIsolationError("Task 原始 Workspace 紀錄缺失，禁止遺失隔離工作區。")
+            workspace = WorkspaceRecord.from_dict(workspace_record)
+        effective_write_scope = write_scope or task.write_scope
+        if effective_write_scope and (workspace is None or not workspace.worktree):
             raise WorkspaceIsolationError("同一 Repository 的寫入任務必須提供 Git Worktree 或其他獨立工作區。")
         if workspace is not None and workspace.task_id != task_id:
             raise WorkspaceIsolationError("Workspace 必須綁定相同 Task ID。")
@@ -250,6 +294,13 @@ class SessionManager:
                 raise StaleSessionError("Session 建立 reservation 尚未對帳，禁止再次分配。")
             if task.get("state") == "creating":
                 raise StaleSessionError("Session 建立狀態不一致，禁止再次分配。")
+            if workspace is not None:
+                existing_workspace_id = task.get("workspace_id")
+                if existing_workspace_id and existing_workspace_id != workspace.workspace_id:
+                    raise WorkspaceIsolationError("Task 已綁定不同 Workspace，禁止覆蓋原隔離工作區。")
+                task["workspace_id"] = workspace.workspace_id
+                data["workspaces"][workspace.workspace_id] = asdict(workspace)
+            task["write_scope"] = effective_write_scope
             session_id = task.get("session_id")
             if session_id:
                 session = data["sessions"].get(session_id)
@@ -261,11 +312,13 @@ class SessionManager:
                             host_session = self.host.inspect_session(session["project_id"], session_id)
                         except HostError as error:
                             raise StaleSessionError(f"無法確認 Session 是否仍有效：{error}") from error
-                        if host_session.archived or "archived" in host_session.status.lower():
+                        if self._host_archived(host_session):
                             self._mark_session_archived(data, session_id)
                             raise StaleSessionError("Host 已封存 Session，禁止自動重用。")
-                    elif self.host.capabilities.session_status_inspection is CapabilityState.UNSUPPORTED:
-                        raise StaleSessionError("Host 不支援狀態查證，禁止自動重用 Session。")
+                        if not self._host_status_allows_reuse(host_session.status):
+                            raise StaleSessionError("Host 狀態 unknown 或無法辨識，禁止重用 Session。")
+                    else:
+                        raise StaleSessionError("Host 狀態查詢 unavailable，禁止自動重用 Session。")
                     return TaskRecord.from_dict(task)
                 self._mark_session_archived(data, session_id)
                 raise StaleSessionError("本地 Session 已封存，禁止自動重用。")
@@ -275,7 +328,7 @@ class SessionManager:
                 data["tasks"][task_id] = task
                 return TaskRecord.from_dict(task)
             worker_id = str(uuid.uuid4())
-            workspace_id = workspace.workspace_id if workspace is not None else str(uuid.uuid4())
+            workspace_id = workspace.workspace_id if workspace is not None else task.get("workspace_id") or str(uuid.uuid4())
             reservation = {
                 "task_id": task_id,
                 "worker_id": worker_id,
@@ -291,7 +344,7 @@ class SessionManager:
             data["tasks"][task_id] = task
             if workspace is not None:
                 data["workspaces"][workspace_id] = asdict(workspace)
-            else:
+            elif workspace_id not in data["workspaces"]:
                 data["workspaces"][workspace_id] = asdict(WorkspaceRecord(
                     workspace_id=workspace_id,
                     task_id=task_id,
@@ -356,15 +409,34 @@ class SessionManager:
             raise StaleSessionError("Session 不存在或已封存。")
         if session.state in {"create_unknown", "dispatch_unknown"}:
             raise StaleSessionError("Session 或派遣結果不明，禁止繼續權限或派遣流程。")
+        self._validate_operation(operation)
+        with self.store.transaction() as data:
+            record = data["sessions"][session.session_id]
+            grants = dict(record.get("permission_grants") or {})
+            grants.pop(operation, None)
+            record["permission_grants"] = grants
+            record["updated_at"] = utc_now()
+            task = data["tasks"][task_id]
+            task["state"] = "permission_unknown"
+            task["updated_at"] = utc_now()
+            data["sessions"][session.session_id] = record
+            data["tasks"][task_id] = task
         inspection = None
         if self.host.capabilities.permission_inspection is CapabilityState.SUPPORTED:
             try:
                 inspection = self.host.inspect_permissions(session.project_id, session.session_id, operation)
             except CapabilityUnavailable:
+                self._invalidate_permission_grants(task_id, session.session_id)
                 inspection = None
             except HostError as error:
+                self._invalidate_permission_grants(task_id, session.session_id)
                 raise PermissionDenied(f"權限查證失敗，受限操作保持 fail-closed：{error}") from error
+        else:
+            self._invalidate_permission_grants(task_id, session.session_id)
+        if inspection is None or inspection.allowed is None:
+            self._invalidate_permission_grants(task_id, session.session_id)
         if inspection is not None and inspection.operation != operation:
+            self._invalidate_permission_grants(task_id, session.session_id)
             inspection = None
             evidence = "Host 回傳的操作與請求不一致，權限保持 unknown。"
             mode = None
@@ -378,6 +450,7 @@ class SessionManager:
             mode = inspection.mode
             evidence = inspection.evidence
             if allowed is True and not evidence.strip():
+                self._invalidate_permission_grants(task_id, session.session_id)
                 allowed = None
                 evidence = "Host 未提供可稽核的權限證據。"
         grant = PermissionGrant(
@@ -410,6 +483,7 @@ class SessionManager:
         session = self._session(task_id)
         if session is None:
             raise StaleSessionError("Session 不存在。")
+        self._validate_operation(operation)
         with self.store.transaction() as data:
             record = data["sessions"][session.session_id]
             record["permission_grants"] = {}
@@ -438,17 +512,20 @@ class SessionManager:
         if session.state not in _ACTIVE_STATES:
             raise StaleSessionError("Session狀態不明，禁止派遣。")
         self._check_operation_permission(asdict(session), operation)
-        if self.host.capabilities.session_status_inspection is CapabilityState.SUPPORTED:
-            try:
-                host_session = self.host.inspect_session(session.project_id, session.session_id)
-            except HostError as error:
-                raise StaleSessionError(f"派遣前無法確認 Session狀態：{error}") from error
-            if host_session.archived or "archived" in host_session.status.lower():
-                with self.store.transaction() as data:
-                    self._mark_session_archived(data, session.session_id)
-                raise StaleSessionError("Session 已封存，禁止派遣。")
-            if "running" in host_session.status.lower():
-                raise DuplicateDispatchError("Host Session 正在執行，禁止重複派遣。")
+        if self.host.capabilities.session_status_inspection is not CapabilityState.SUPPORTED:
+            raise StaleSessionError("Host 狀態查詢 unavailable，禁止派遣。")
+        try:
+            host_session = self.host.inspect_session(session.project_id, session.session_id)
+        except HostError as error:
+            raise StaleSessionError(f"派遣前無法確認 Session狀態：{error}") from error
+        if self._host_archived(host_session):
+            with self.store.transaction() as data:
+                self._mark_session_archived(data, session.session_id)
+            raise StaleSessionError("Session 已封存，禁止派遣。")
+        if "running" in host_session.status.lower():
+            raise DuplicateDispatchError("Host Session 正在執行，禁止重複派遣。")
+        if not self._host_status_allows_dispatch(host_session.status):
+            raise StaleSessionError("Host 狀態 unknown 或無法辨識，禁止派遣。")
         with self.store.transaction() as data:
             record = data["sessions"][session.session_id]
             if record["state"] in {"dispatching", "running"}:
@@ -497,17 +574,38 @@ class SessionManager:
         if session.state in {"create_unknown", "dispatch_unknown"}:
             raise StaleSessionError("派遣結果不明，禁止自動等待或轉為可派遣狀態。")
         host_session = self.host.wait_for_session(session.project_id, session.session_id, timeout_seconds)
+        status = host_session.status.strip().lower()
+        archived = self._host_archived(host_session)
+        unknown = is_unknown_status(host_session.status) or not (
+            status in {"idle", "completed"} or status.startswith("running")
+        )
         with self.store.transaction() as data:
             record = data["sessions"][session.session_id]
             record["host_status"] = host_session.status
-            if "running" not in host_session.status.lower():
+            task = data["tasks"][task_id]
+            if archived:
+                self._mark_session_archived(data, session.session_id)
+            elif unknown:
+                record["state"] = "dispatch_unknown"
+                task["state"] = "dispatch_unknown"
+                task["updated_at"] = utc_now()
+                data["tasks"][task_id] = task
+            elif status.startswith("running"):
+                record["state"] = "running"
+                task["state"] = "running"
+                task["updated_at"] = utc_now()
+                data["tasks"][task_id] = task
+            else:
                 record["state"] = "completed"
-                task = data["tasks"][task_id]
                 task["state"] = "completed"
                 task["updated_at"] = utc_now()
                 data["tasks"][task_id] = task
             record["updated_at"] = utc_now()
             data["sessions"][session.session_id] = record
+        if archived:
+            raise StaleSessionError("Host 已封存 Session，等待結果不能視為完成。")
+        if unknown:
+            raise StaleSessionError("等待結果 unknown 或無法辨識，禁止視為完成或重送。")
         return host_session
 
     def verify_result(self, task_id: str, verifier: Callable[[HostSession], bool]) -> SessionRecord:
@@ -517,7 +615,7 @@ class SessionManager:
         if session.state in {"create_unknown", "dispatch_unknown"}:
             raise StaleSessionError("派遣結果不明，禁止自動驗收或封存。")
         host_session = self.host.inspect_session(session.project_id, session.session_id)
-        if host_session.archived or "running" in host_session.status.lower() or host_session.status.lower() not in {"idle", "completed"}:
+        if self._host_archived(host_session) or "running" in host_session.status.lower() or host_session.status.lower() not in {"idle", "completed"}:
             raise ResultVerificationError("Host Session 尚未完成或狀態不明。")
         if not verifier(host_session):
             raise ResultVerificationError("獨立驗收器拒絕結果。")
@@ -538,7 +636,7 @@ class SessionManager:
         if session is None or session.state != "result_verified":
             raise ResultVerificationError("只有結果驗收後才能封存 Session。")
         host_session = self.host.archive_session(session.project_id, session.session_id)
-        if not host_session.archived and "archived" not in host_session.status.lower():
+        if not self._host_archived(host_session):
             raise SessionManagerError("Host 未回傳 Archived，本地狀態維持不變。")
         with self.store.transaction() as data:
             self._mark_session_archived(data, session.session_id)
@@ -565,5 +663,8 @@ class SessionManager:
             return SessionRecord.from_dict(record)
 
     def allocate_queued(self, initialization_prompt: str) -> list[TaskRecord]:
-        queued = [task.task_id for task in self.list_tasks() if task.state == "queued"]
-        return [self.allocate_session(task_id, initialization_prompt) for task_id in queued]
+        queued = [task for task in self.list_tasks() if task.state == "queued"]
+        return [
+            self.allocate_session(task.task_id, initialization_prompt, write_scope=task.write_scope)
+            for task in queued
+        ]

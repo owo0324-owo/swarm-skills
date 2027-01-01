@@ -6,13 +6,16 @@ from __future__ import annotations
 
 import argparse
 from dataclasses import asdict
+import hashlib
 import json
 import os
 from pathlib import Path
+import shlex
+import subprocess
 import sys
 
-from .host import BionicToolAdapter, CapabilityUnavailable, CommandToolCaller
-from .manager import SessionManager
+from .host import BionicToolAdapter, CapabilityUnavailable, CommandToolCaller, HostSession
+from .manager import ResultVerificationError, SessionManager
 
 
 def _adapter() -> BionicToolAdapter:
@@ -30,6 +33,47 @@ def _json(value) -> str:
             return asdict(item)
         raise TypeError(type(item).__name__)
     return json.dumps(value, ensure_ascii=False, default=convert, indent=2, sort_keys=True)
+
+
+def verify_delivery_artifact(result_file: str, expected_sha256: str) -> bool:
+    if len(expected_sha256) != 64 or any(character not in "0123456789abcdefABCDEF" for character in expected_sha256):
+        raise ValueError("expected_sha256 必須是 64 位十六進位雜湊。")
+    path = Path(result_file)
+    if not path.is_file():
+        raise ResultVerificationError("交付 artefact 不存在或不是一般檔案。")
+    actual = hashlib.sha256(path.read_bytes()).hexdigest()
+    if actual != expected_sha256.lower():
+        raise ResultVerificationError("交付 artefact 的 SHA-256 與預期值不一致。")
+    return True
+
+
+def run_result_verifier(command: str, task_id: str, session: HostSession, result_file: str | None = None) -> bool:
+    if not command.strip():
+        raise ValueError("verifier-command 不能為空。")
+    environment = os.environ.copy()
+    environment["SWARM_TASK_ID"] = task_id
+    environment["SWARM_SESSION_ID"] = session.session_id
+    environment["SWARM_HOST_STATUS"] = session.status
+    if result_file:
+        environment["SWARM_RESULT_FILE"] = result_file
+    arguments = shlex.split(command)
+    if not arguments:
+        raise ValueError("verifier-command 必須包含可執行命令。")
+    try:
+        completed = subprocess.run(
+            arguments,
+            capture_output=True,
+            text=True,
+            timeout=120,
+            env=environment,
+            check=False,
+        )
+    except subprocess.TimeoutExpired as error:
+        raise ResultVerificationError("獨立 verifier 逾時，結果不能視為驗收。") from error
+    if completed.returncode != 0:
+        detail = completed.stderr.strip() or completed.stdout.strip()
+        raise ResultVerificationError(f"獨立 verifier 拒絕交付結果：{detail}")
+    return True
 
 
 def _manager(args) -> SessionManager:
@@ -65,6 +109,9 @@ def main(argv: list[str] | None = None) -> int:
     wait.add_argument("--timeout", type=int, default=30)
     verify = subparsers.add_parser("verify")
     verify.add_argument("--task-id", required=True)
+    verify.add_argument("--verifier-command", required=True)
+    verify.add_argument("--result-file")
+    verify.add_argument("--expected-sha256")
     archive = subparsers.add_parser("archive")
     archive.add_argument("--task-id", required=True)
     status = subparsers.add_parser("status")
@@ -88,8 +135,14 @@ def main(argv: list[str] | None = None) -> int:
             manager = _manager(args)
             print(_json(asdict(manager.wait(args.task_id, args.timeout))))
         elif args.command == "verify":
+            if bool(args.result_file) != bool(args.expected_sha256):
+                raise ValueError("result-file 與 expected-sha256 必須成對提供。")
             manager = _manager(args)
-            manager.verify_result(args.task_id, lambda session: session.status.lower() == "idle")
+            def verifier(session: HostSession) -> bool:
+                if args.result_file:
+                    verify_delivery_artifact(args.result_file, args.expected_sha256)
+                return run_result_verifier(args.verifier_command, args.task_id, session, args.result_file)
+            manager.verify_result(args.task_id, verifier)
             print(_json(asdict(manager.get_session(args.task_id))))
         elif args.command == "archive":
             manager = _manager(args)
