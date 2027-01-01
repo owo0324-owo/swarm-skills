@@ -1,6 +1,6 @@
 # Benchmark reproduction
 
-The benchmark/ directory contains the unmodified V1.2 archive contents, including its bundled V2.1/V2.2 comparator Skills, fixtures, oracle, tests and protocol. The root skills/ files are identical to benchmark/skills/. See release-manifest.json for bytes.
+The benchmark/ directory contains the unmodified V1.2 archive contents, including its bundled V2.1/V2.2 comparator Skills, fixtures, oracle, tests and protocol. The root swarm-explore differs from benchmark/skills/swarm-explore only by a version marker; root swarm-it v0.2.0 differs intentionally. The benchmark/skills and benchmark/skills-v2.1 copies are frozen historical comparators, not the current runtime skill. See release-manifest.json for bytes. The new behavior needs independent native validation via WORKER_PERMISSIONS.md; do not re-score the historical pilot.
 
 Historical native public data are under results/v1.2-bionic-12runs/. The narrative REPORT.md is a privacy-reviewed derivative (one unrelated post-test setting omitted); structured results, checks and oracle summary are unchanged. The original pilot was reduced to 12 runs at the user's request (3 E01 triads + 1 S02 triad). Do not claim the 45-run plan completed. Do not run all 45 automatically; the selected pilot can be limited by the operator. The report explicitly preserves FAIL and untested cases.
 
