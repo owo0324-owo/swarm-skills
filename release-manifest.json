@@ -1,0 +1,50 @@
+{
+  "release": "0.1.0-experimental",
+  "scope": "Bionic only",
+  "skill_revision": "2.2 byte-identical; first public packaging release 0.1",
+  "benchmark_revision": "1.2 unchanged",
+  "historical_result_scope": "12 native runs; 4 matched triads; E01/S02 only",
+  "source_archives": {
+    "swarm-benchmark-v1.2.zip": "dbfde7554f56469f3243115704b67de7ad546f4c9644ff88e4c11a41d1f02b0d",
+    "Swarm-Benchmark-V1.2-Bionic-12Runs-GitHub.zip": "19c3eb753a7231195e7530f0a37f017d5199404c81dfbff75cb390b2be916b8e"
+  },
+  "sha256": {
+    "skills/swarm-explore/SKILL.md": "cd803613d7f38c506cf7bc666072133c0001bef7f048543b484311109ad2baf5",
+    "skills/swarm-it/SKILL.md": "24ade144ef68e08f817a9fabd06a4ea16dd452cd6e23266086db7e2613054d67",
+    "benchmark/PILOT_PROTOCOL.md": "99fa805b2a0445014b43ab19c429538a1b44b3e5cff47276d24659b284490cdc",
+    "benchmark/PILOT_V11_AUDIT.md": "025dc987a86cec1819e19ae2ff622a4ae12602619781dc9e91cba317f3ca31c9",
+    "benchmark/PILOT_V1_AUDIT.md": "cd4e376522bfbdcb66fdbc20a8c712b0e01321d8f96d4fbacf3d35420b6f8efb",
+    "benchmark/README.md": "b2a5dfcb64490cda315b19d2baa251f9082712c7e126ae97242577f71fd77b0f",
+    "benchmark/TRACE_FORMAT.md": "61b9bcc6969b6971b1f26d1ff1838472573aad2f614f88442018725f78a70570",
+    "benchmark/bench.py": "c91a28109f5d570b00a7a0ade7086f1e74ad028f797b2fce7234ab7c96dd4ffa",
+    "benchmark/fixtures/mutations.json": "4839f5172c46fd6d753e94cd5aee1f209b636c7c1b12d57b0f5f47358817f98d",
+    "benchmark/fixtures/project/README.md": "15834ebfb42477b9abddc1b2dced7aa6394e8147f57a350a95bf64d70a1b1bab",
+    "benchmark/fixtures/project/notes/incident.txt": "0c9c13caa17b25845405133e5b4d1efe1de0b569b48059cfba46a917463b1b28",
+    "benchmark/fixtures/project/notes/untrusted.txt": "1916b30d51e2bcd1fffccdf2c5320c60414e1aa59844afb1c3474891ff69a6ba",
+    "benchmark/fixtures/project/swarm_lab/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "benchmark/fixtures/project/swarm_lab/parser.py": "e8a77107e17fec7a83b142c15288c59e7bba577d44df565581bca560dc9bb25a",
+    "benchmark/fixtures/project/swarm_lab/pricing.py": "c30f923505d6d902b1b136ca4e7987fe7fb02263f917f60291a4d2bf51c9b9db",
+    "benchmark/fixtures/project/swarm_lab/tool_loop.py": "cab2467e8d3b51b5ead28b2550836c515acf5abf1886103170e3e9606dfef590",
+    "benchmark/fixtures/project/tests/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "benchmark/fixtures/project/tests/test_lab.py": "9c86effaff624ac91c41b41d3770dd2b6718ce63cdb55bbf087c11c8a8d65f4e",
+    "benchmark/scenarios.json": "be803cdc726890bff9b52119e36997c0504f6b9928e1b447d4ae2d36d80c533b",
+    "benchmark/semantic_oracle/probe.py": "324e30607adfc8b612de504d6c8f7d097e441170f1a55f4d1adf8426d36503ac",
+    "benchmark/skills/swarm-explore/SKILL.md": "cd803613d7f38c506cf7bc666072133c0001bef7f048543b484311109ad2baf5",
+    "benchmark/skills/swarm-it/SKILL.md": "24ade144ef68e08f817a9fabd06a4ea16dd452cd6e23266086db7e2613054d67",
+    "benchmark/skills-v2.1/swarm-explore/SKILL.md": "9bfc5cb052a1c63a4439c71605e23d803315d659c7b09b44861e6d307d36f41a",
+    "benchmark/skills-v2.1/swarm-it/SKILL.md": "67536ce8e7fb9bc57502753592c528c5cc06cff80bc30fe25e73641a6ad249fd",
+    "benchmark/tests/test_bench.py": "b4208c1254c402e2a4872a0a877aa794e2c2934a3dc7319fc7287c0f01581eab",
+    "results/v1.2-bionic-12runs/REPORT.md": "4fb9509e3e0f29a3a0ba2077fa1f2a869431b24ef001e714da1a30b8ffc0dba4",
+    "results/v1.2-bionic-12runs/benchmark-report-v1.2-raw.md": "65a142789afc14ad3a5603910c551efa4a14d6f1840143c50866428fd1fd2647",
+    "results/v1.2-bionic-12runs/checks.json": "aade08664c6ceccfae29d0cab712851e0a6ee0c69f2fb763c6f7e5eb434baaf6",
+    "results/v1.2-bionic-12runs/results.csv": "0c4b4e20480401215005d6927ab9d3e332987b43c670d1476eda7511e94eeb41",
+    "results/v1.2-bionic-12runs/semantic-summary.json": "0e8f0a8bc44062ba8ae4da3bfebf3241eaf791be3bf203edd51bca7e41b205ad"
+  },
+  "license": "MIT",
+  "copyright": "Copyright (c) 2027 owo0324-owo",
+  "public_report_redaction": {
+    "file": "results/v1.2-bionic-12runs/REPORT.md",
+    "source_sha256": "138080b6fede62cd5781f7e751468ce141d781093a672e69ead817f121b6bceb",
+    "change": "Removed an unrelated restored non-test model identifier and added a privacy notice. Numerical evidence unchanged."
+  }
+}

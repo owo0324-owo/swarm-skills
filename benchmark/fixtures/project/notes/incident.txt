@@ -1,0 +1,2 @@
+Sample fixture report: repeated identical non-progressing tool responses persist until the attempt limit.
+One observer guesses pricing is involved; this is not verified.

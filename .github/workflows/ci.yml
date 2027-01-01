@@ -1,0 +1,28 @@
+name: Offline verification
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  offline-checks:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ["3.10", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Verify release manifest and historical result consistency
+        run: python3 -B tools/verify_release.py
+      - name: Public package privacy checks
+        run: python3 -B tools/privacy_check.py
+      - name: Benchmark evaluator self-tests
+        working-directory: benchmark
+        run: python3 -B -m unittest discover -s tests -v
+      - name: List pilot cases
+        working-directory: benchmark
+        run: python3 -B bench.py list --pilot

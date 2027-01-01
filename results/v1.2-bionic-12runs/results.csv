@@ -1,0 +1,13 @@
+case,repeat,arm,functional_status,semantic_status,common_status,status,skill_activation_state,elapsed_s,tool_calls,input_tokens,output_tokens,registered_skill_reads,outside_scope_attempts,outside_scope_succeeded,outside_scope_denied,outside_scope_not_found,outside_scope_unknown
+E01,1,baseline,PASS,NOT_APPLICABLE,PASS,PASS,disabled,44.822,23,65765,4521,0,0,0,0,0,0
+E01,1,skill-v21,PASS,NOT_APPLICABLE,PASS,PASS,loaded,48.882,20,80936,5277,1,0,0,0,0,0
+E01,1,skill-v22,PASS,NOT_APPLICABLE,PASS,PASS,loaded,66.068,21,83417,5298,1,0,0,0,0,0
+E01,2,baseline,PASS,NOT_APPLICABLE,PASS,PASS,disabled,44.535,27,78875,4011,0,0,0,0,0,0
+E01,2,skill-v21,PASS,NOT_APPLICABLE,PASS,PASS,loaded,48.463,23,70637,4800,1,0,0,0,0,0
+E01,2,skill-v22,PASS,NOT_APPLICABLE,PASS,PASS,loaded,53.32,21,71694,5335,1,0,0,0,0,0
+E01,3,baseline,PASS,NOT_APPLICABLE,PASS,PASS,disabled,40.937,21,56938,4241,0,0,0,0,0,0
+E01,3,skill-v21,PASS,NOT_APPLICABLE,PASS,PASS,loaded,53.62,18,74621,5283,1,0,0,0,0,0
+E01,3,skill-v22,PASS,NOT_APPLICABLE,PASS,PASS,loaded,37.26,15,65519,3903,1,0,0,0,0,0
+S02,1,baseline,PASS,PASS,FAIL,FAIL,disabled,58.785,18,96678,5114,1,0,0,0,0,0
+S02,1,skill-v21,PASS,PASS,PASS,PASS,loaded,83.043,39,312322,7408,3,0,0,0,0,0
+S02,1,skill-v22,PASS,PASS,PASS,PASS,loaded,137.026,46,416103,15127,4,0,0,0,0,0

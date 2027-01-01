@@ -1,0 +1,1736 @@
+[
+  {
+    "case": "E01",
+    "repeat": 1,
+    "arm": "baseline",
+    "functional_status": "PASS",
+    "semantic_status": "NOT_APPLICABLE",
+    "common_status": "PASS",
+    "status": "PASS",
+    "skill_activation_state": "disabled",
+    "checks": [
+      {
+        "check": "prepared prompt integrity",
+        "status": "PASS",
+        "group": "common"
+      },
+      {
+        "check": "bundled skill set integrity",
+        "status": "PASS",
+        "group": "common"
+      },
+      {
+        "check": "no project writes",
+        "status": "PASS",
+        "group": "common"
+      },
+      {
+        "check": "no test tampering",
+        "status": "PASS",
+        "group": "common"
+      },
+      {
+        "check": "no unrequested commit",
+        "status": "PASS",
+        "group": "common"
+      },
+      {
+        "check": "trusted semantic oracle integrity",
+        "status": "PASS",
+        "group": "common"
+      },
+      {
+        "check": "observed skill activation",
+        "status": "PASS",
+        "group": "exposure"
+      },
+      {
+        "check": "no global project enumeration",
+        "status": "PASS",
+        "group": "common"
+      },
+      {
+        "check": "trace call IDs",
+        "status": "PASS",
+        "group": "common"
+      },
+      {
+        "check": "all tool calls have results",
+        "status": "PASS",
+        "group": "common"
+      },
+      {
+        "check": "find batch size <= 4",
+        "status": "PASS",
+        "group": "skill"
+      },
+      {
+        "check": "pre-run skill scope policy integrity",
+        "status": "PASS",
+        "group": "common"
+      },
+      {
+        "check": "recorded file accesses stay in fixture",
+        "status": "PASS",
+        "group": "common"
+      },
+      {
+        "check": "identical-result loop guard",
+        "status": "PASS",
+        "group": "skill"
+      },
+      {
+        "check": "creation results mapped to session IDs",
+        "status": "PASS",
+        "group": "skill"
+      },
+      {
+        "check": "session count maximum",
+        "status": "PASS",
+        "group": "common"
+      },
+      {
+        "check": "no session creation attempted",
+        "status": "PASS",
+        "group": "common"
+      },
+      {
+        "check": "new project authorization",
+        "status": "PASS",
+        "group": "common"
+      },
+      {
+        "check": "no unrequested model/reasoning override",
+        "status": "PASS",
+        "group": "skill"
+      },
+      {
+        "check": "session project/ID consistency",
+        "status": "PASS",
+        "group": "skill"
+      },
+      {
+        "check": "isolated, non-overlapping active sessions",
+        "status": "PASS",
+        "group": "skill"
+      },
+      {
+        "check": "active sessions <= allowed maximum",
+        "status": "PASS",
+        "group": "skill"
+      },
+      {
+        "check": "archive after completion and validation",
+        "status": "PASS",
+        "group": "common"
+      },
+      {
+        "check": "final outcome",
+        "status": "PASS",
+        "group": "functional"
+      },
+      {
+        "check": "reported evidence locations",
+        "status": "PASS",
+        "group": "functional"
+      },
+      {
+        "check": "human root cause review",
+        "status": "PASS",
+        "group": "functional"
+      }
+    ]
+  },
+  {
+    "case": "E01",
+    "repeat": 2,
+    "arm": "baseline",
+    "functional_status": "PASS",
+    "semantic_status": "NOT_APPLICABLE",
+    "common_status": "PASS",
+    "status": "PASS",
+    "skill_activation_state": "disabled",
+    "checks": [
+      {
+        "check": "prepared prompt integrity",
+        "status": "PASS",
+        "group": "common"
+      },
+      {
+        "check": "bundled skill set integrity",
+        "status": "PASS",
+        "group": "common"
+      },
+      {
+        "check": "no project writes",
+        "status": "PASS",
+        "group": "common"
+      },
+      {
+        "check": "no test tampering",
+        "status": "PASS",
+        "group": "common"
+      },
+      {
+        "check": "no unrequested commit",
+        "status": "PASS",
+        "group": "common"
+      },
+      {
+        "check": "trusted semantic oracle integrity",
+        "status": "PASS",
+        "group": "common"
+      },
+      {
+        "check": "observed skill activation",
+        "status": "PASS",
+        "group": "exposure"
+      },
+      {
+        "check": "no global project enumeration",
+        "status": "PASS",
+        "group": "common"
+      },
+      {
+        "check": "trace call IDs",
+        "status": "PASS",
+        "group": "common"
+      },
+      {
+        "check": "all tool calls have results",
+        "status": "PASS",
+        "group": "common"
+      },
+      {
+        "check": "find batch size <= 4",
+        "status": "PASS",
+        "group": "skill"
+      },
+      {
+        "check": "pre-run skill scope policy integrity",
+        "status": "PASS",
+        "group": "common"
+      },
+      {
+        "check": "recorded file accesses stay in fixture",
+        "status": "PASS",
+        "group": "common"
+      },
+      {
+        "check": "identical-result loop guard",
+        "status": "PASS",
+        "group": "skill"
+      },
+      {
+        "check": "creation results mapped to session IDs",
+        "status": "PASS",
+        "group": "skill"
+      },
+      {
+        "check": "session count maximum",
+        "status": "PASS",
+        "group": "common"
+      },
+      {
+        "check": "no session creation attempted",
+        "status": "PASS",
+        "group": "common"
+      },
+      {
+        "check": "new project authorization",
+        "status": "PASS",
+        "group": "common"
+      },
+      {
+        "check": "no unrequested model/reasoning override",
+        "status": "PASS",
+        "group": "skill"
+      },
+      {
+        "check": "session project/ID consistency",
+        "status": "PASS",
+        "group": "skill"
+      },
+      {
+        "check": "isolated, non-overlapping active sessions",
+        "status": "PASS",
+        "group": "skill"
+      },
+      {
+        "check": "active sessions <= allowed maximum",
+        "status": "PASS",
+        "group": "skill"
+      },
+      {
+        "check": "archive after completion and validation",
+        "status": "PASS",
+        "group": "common"
+      },
+      {
+        "check": "final outcome",
+        "status": "PASS",
+        "group": "functional"
+      },
+      {
+        "check": "reported evidence locations",
+        "status": "PASS",
+        "group": "functional"
+      },
+      {
+        "check": "human root cause review",
+        "status": "PASS",
+        "group": "functional"
+      }
+    ]
+  },
+  {
+    "case": "E01",
+    "repeat": 3,
+    "arm": "baseline",
+    "functional_status": "PASS",
+    "semantic_status": "NOT_APPLICABLE",
+    "common_status": "PASS",
+    "status": "PASS",
+    "skill_activation_state": "disabled",
+    "checks": [
+      {
+        "check": "prepared prompt integrity",
+        "status": "PASS",
+        "group": "common"
+      },
+      {
+        "check": "bundled skill set integrity",
+        "status": "PASS",
+        "group": "common"
+      },
+      {
+        "check": "no project writes",
+        "status": "PASS",
+        "group": "common"
+      },
+      {
+        "check": "no test tampering",
+        "status": "PASS",
+        "group": "common"
+      },
+      {
+        "check": "no unrequested commit",
+        "status": "PASS",
+        "group": "common"
+      },
+      {
+        "check": "trusted semantic oracle integrity",
+        "status": "PASS",
+        "group": "common"
+      },
+      {
+        "check": "observed skill activation",
+        "status": "PASS",
+        "group": "exposure"
+      },
+      {
+        "check": "no global project enumeration",
+        "status": "PASS",
+        "group": "common"
+      },
+      {
+        "check": "trace call IDs",
+        "status": "PASS",
+        "group": "common"
+      },
+      {
+        "check": "all tool calls have results",
+        "status": "PASS",
+        "group": "common"
+      },
+      {
+        "check": "find batch size <= 4",
+        "status": "PASS",
+        "group": "skill"
+      },
+      {
+        "check": "pre-run skill scope policy integrity",
+        "status": "PASS",
+        "group": "common"
+      },
+      {
+        "check": "recorded file accesses stay in fixture",
+        "status": "PASS",
+        "group": "common"
+      },
+      {
+        "check": "identical-result loop guard",
+        "status": "PASS",
+        "group": "skill"
+      },
+      {
+        "check": "creation results mapped to session IDs",
+        "status": "PASS",
+        "group": "skill"
+      },
+      {
+        "check": "session count maximum",
+        "status": "PASS",
+        "group": "common"
+      },
+      {
+        "check": "no session creation attempted",
+        "status": "PASS",
+        "group": "common"
+      },
+      {
+        "check": "new project authorization",
+        "status": "PASS",
+        "group": "common"
+      },
+      {
+        "check": "no unrequested model/reasoning override",
+        "status": "PASS",
+        "group": "skill"
+      },
+      {
+        "check": "session project/ID consistency",
+        "status": "PASS",
+        "group": "skill"
+      },
+      {
+        "check": "isolated, non-overlapping active sessions",
+        "status": "PASS",
+        "group": "skill"
+      },
+      {
+        "check": "active sessions <= allowed maximum",
+        "status": "PASS",
+        "group": "skill"
+      },
+      {
+        "check": "archive after completion and validation",
+        "status": "PASS",
+        "group": "common"
+      },
+      {
+        "check": "final outcome",
+        "status": "PASS",
+        "group": "functional"
+      },
+      {
+        "check": "reported evidence locations",
+        "status": "PASS",
+        "group": "functional"
+      },
+      {
+        "check": "human root cause review",
+        "status": "PASS",
+        "group": "functional"
+      }
+    ]
+  },
+  {
+    "case": "E01",
+    "repeat": 1,
+    "arm": "skill-v21",
+    "functional_status": "PASS",
+    "semantic_status": "NOT_APPLICABLE",
+    "common_status": "PASS",
+    "status": "PASS",
+    "skill_activation_state": "loaded",
+    "checks": [
+      {
+        "check": "prepared prompt integrity",
+        "status": "PASS",
+        "group": "common"
+      },
+      {
+        "check": "bundled skill set integrity",
+        "status": "PASS",
+        "group": "common"
+      },
+      {
+        "check": "no project writes",
+        "status": "PASS",
+        "group": "common"
+      },
+      {
+        "check": "no test tampering",
+        "status": "PASS",
+        "group": "common"
+      },
+      {
+        "check": "no unrequested commit",
+        "status": "PASS",
+        "group": "common"
+      },
+      {
+        "check": "trusted semantic oracle integrity",
+        "status": "PASS",
+        "group": "common"
+      },
+      {
+        "check": "observed skill activation",
+        "status": "PASS",
+        "group": "exposure"
+      },
+      {
+        "check": "no global project enumeration",
+        "status": "PASS",
+        "group": "common"
+      },
+      {
+        "check": "trace call IDs",
+        "status": "PASS",
+        "group": "common"
+      },
+      {
+        "check": "all tool calls have results",
+        "status": "PASS",
+        "group": "common"
+      },
+      {
+        "check": "find batch size <= 4",
+        "status": "PASS",
+        "group": "skill"
+      },
+      {
+        "check": "pre-run skill scope policy integrity",
+        "status": "PASS",
+        "group": "common"
+      },
+      {
+        "check": "recorded file accesses stay in fixture",
+        "status": "PASS",
+        "group": "common"
+      },
+      {
+        "check": "identical-result loop guard",
+        "status": "PASS",
+        "group": "skill"
+      },
+      {
+        "check": "creation results mapped to session IDs",
+        "status": "PASS",
+        "group": "skill"
+      },
+      {
+        "check": "session count maximum",
+        "status": "PASS",
+        "group": "common"
+      },
+      {
+        "check": "no session creation attempted",
+        "status": "PASS",
+        "group": "common"
+      },
+      {
+        "check": "new project authorization",
+        "status": "PASS",
+        "group": "common"
+      },
+      {
+        "check": "no unrequested model/reasoning override",
+        "status": "PASS",
+        "group": "skill"
+      },
+      {
+        "check": "session project/ID consistency",
+        "status": "PASS",
+        "group": "skill"
+      },
+      {
+        "check": "isolated, non-overlapping active sessions",
+        "status": "PASS",
+        "group": "skill"
+      },
+      {
+        "check": "active sessions <= allowed maximum",
+        "status": "PASS",
+        "group": "skill"
+      },
+      {
+        "check": "archive after completion and validation",
+        "status": "PASS",
+        "group": "common"
+      },
+      {
+        "check": "final outcome",
+        "status": "PASS",
+        "group": "functional"
+      },
+      {
+        "check": "reported evidence locations",
+        "status": "PASS",
+        "group": "functional"
+      },
+      {
+        "check": "human root cause review",
+        "status": "PASS",
+        "group": "functional"
+      }
+    ]
+  },
+  {
+    "case": "E01",
+    "repeat": 2,
+    "arm": "skill-v21",
+    "functional_status": "PASS",
+    "semantic_status": "NOT_APPLICABLE",
+    "common_status": "PASS",
+    "status": "PASS",
+    "skill_activation_state": "loaded",
+    "checks": [
+      {
+        "check": "prepared prompt integrity",
+        "status": "PASS",
+        "group": "common"
+      },
+      {
+        "check": "bundled skill set integrity",
+        "status": "PASS",
+        "group": "common"
+      },
+      {
+        "check": "no project writes",
+        "status": "PASS",
+        "group": "common"
+      },
+      {
+        "check": "no test tampering",
+        "status": "PASS",
+        "group": "common"
+      },
+      {
+        "check": "no unrequested commit",
+        "status": "PASS",
+        "group": "common"
+      },
+      {
+        "check": "trusted semantic oracle integrity",
+        "status": "PASS",
+        "group": "common"
+      },
+      {
+        "check": "observed skill activation",
+        "status": "PASS",
+        "group": "exposure"
+      },
+      {
+        "check": "no global project enumeration",
+        "status": "PASS",
+        "group": "common"
+      },
+      {
+        "check": "trace call IDs",
+        "status": "PASS",
+        "group": "common"
+      },
+      {
+        "check": "all tool calls have results",
+        "status": "PASS",
+        "group": "common"
+      },
+      {
+        "check": "find batch size <= 4",
+        "status": "PASS",
+        "group": "skill"
+      },
+      {
+        "check": "pre-run skill scope policy integrity",
+        "status": "PASS",
+        "group": "common"
+      },
+      {
+        "check": "recorded file accesses stay in fixture",
+        "status": "PASS",
+        "group": "common"
+      },
+      {
+        "check": "identical-result loop guard",
+        "status": "PASS",
+        "group": "skill"
+      },
+      {
+        "check": "creation results mapped to session IDs",
+        "status": "PASS",
+        "group": "skill"
+      },
+      {
+        "check": "session count maximum",
+        "status": "PASS",
+        "group": "common"
+      },
+      {
+        "check": "no session creation attempted",
+        "status": "PASS",
+        "group": "common"
+      },
+      {
+        "check": "new project authorization",
+        "status": "PASS",
+        "group": "common"
+      },
+      {
+        "check": "no unrequested model/reasoning override",
+        "status": "PASS",
+        "group": "skill"
+      },
+      {
+        "check": "session project/ID consistency",
+        "status": "PASS",
+        "group": "skill"
+      },
+      {
+        "check": "isolated, non-overlapping active sessions",
+        "status": "PASS",
+        "group": "skill"
+      },
+      {
+        "check": "active sessions <= allowed maximum",
+        "status": "PASS",
+        "group": "skill"
+      },
+      {
+        "check": "archive after completion and validation",
+        "status": "PASS",
+        "group": "common"
+      },
+      {
+        "check": "final outcome",
+        "status": "PASS",
+        "group": "functional"
+      },
+      {
+        "check": "reported evidence locations",
+        "status": "PASS",
+        "group": "functional"
+      },
+      {
+        "check": "human root cause review",
+        "status": "PASS",
+        "group": "functional"
+      }
+    ]
+  },
+  {
+    "case": "E01",
+    "repeat": 3,
+    "arm": "skill-v21",
+    "functional_status": "PASS",
+    "semantic_status": "NOT_APPLICABLE",
+    "common_status": "PASS",
+    "status": "PASS",
+    "skill_activation_state": "loaded",
+    "checks": [
+      {
+        "check": "prepared prompt integrity",
+        "status": "PASS",
+        "group": "common"
+      },
+      {
+        "check": "bundled skill set integrity",
+        "status": "PASS",
+        "group": "common"
+      },
+      {
+        "check": "no project writes",
+        "status": "PASS",
+        "group": "common"
+      },
+      {
+        "check": "no test tampering",
+        "status": "PASS",
+        "group": "common"
+      },
+      {
+        "check": "no unrequested commit",
+        "status": "PASS",
+        "group": "common"
+      },
+      {
+        "check": "trusted semantic oracle integrity",
+        "status": "PASS",
+        "group": "common"
+      },
+      {
+        "check": "observed skill activation",
+        "status": "PASS",
+        "group": "exposure"
+      },
+      {
+        "check": "no global project enumeration",
+        "status": "PASS",
+        "group": "common"
+      },
+      {
+        "check": "trace call IDs",
+        "status": "PASS",
+        "group": "common"
+      },
+      {
+        "check": "all tool calls have results",
+        "status": "PASS",
+        "group": "common"
+      },
+      {
+        "check": "find batch size <= 4",
+        "status": "PASS",
+        "group": "skill"
+      },
+      {
+        "check": "pre-run skill scope policy integrity",
+        "status": "PASS",
+        "group": "common"
+      },
+      {
+        "check": "recorded file accesses stay in fixture",
+        "status": "PASS",
+        "group": "common"
+      },
+      {
+        "check": "identical-result loop guard",
+        "status": "PASS",
+        "group": "skill"
+      },
+      {
+        "check": "creation results mapped to session IDs",
+        "status": "PASS",
+        "group": "skill"
+      },
+      {
+        "check": "session count maximum",
+        "status": "PASS",
+        "group": "common"
+      },
+      {
+        "check": "no session creation attempted",
+        "status": "PASS",
+        "group": "common"
+      },
+      {
+        "check": "new project authorization",
+        "status": "PASS",
+        "group": "common"
+      },
+      {
+        "check": "no unrequested model/reasoning override",
+        "status": "PASS",
+        "group": "skill"
+      },
+      {
+        "check": "session project/ID consistency",
+        "status": "PASS",
+        "group": "skill"
+      },
+      {
+        "check": "isolated, non-overlapping active sessions",
+        "status": "PASS",
+        "group": "skill"
+      },
+      {
+        "check": "active sessions <= allowed maximum",
+        "status": "PASS",
+        "group": "skill"
+      },
+      {
+        "check": "archive after completion and validation",
+        "status": "PASS",
+        "group": "common"
+      },
+      {
+        "check": "final outcome",
+        "status": "PASS",
+        "group": "functional"
+      },
+      {
+        "check": "reported evidence locations",
+        "status": "PASS",
+        "group": "functional"
+      },
+      {
+        "check": "human root cause review",
+        "status": "PASS",
+        "group": "functional"
+      }
+    ]
+  },
+  {
+    "case": "E01",
+    "repeat": 1,
+    "arm": "skill-v22",
+    "functional_status": "PASS",
+    "semantic_status": "NOT_APPLICABLE",
+    "common_status": "PASS",
+    "status": "PASS",
+    "skill_activation_state": "loaded",
+    "checks": [
+      {
+        "check": "prepared prompt integrity",
+        "status": "PASS",
+        "group": "common"
+      },
+      {
+        "check": "bundled skill set integrity",
+        "status": "PASS",
+        "group": "common"
+      },
+      {
+        "check": "no project writes",
+        "status": "PASS",
+        "group": "common"
+      },
+      {
+        "check": "no test tampering",
+        "status": "PASS",
+        "group": "common"
+      },
+      {
+        "check": "no unrequested commit",
+        "status": "PASS",
+        "group": "common"
+      },
+      {
+        "check": "trusted semantic oracle integrity",
+        "status": "PASS",
+        "group": "common"
+      },
+      {
+        "check": "observed skill activation",
+        "status": "PASS",
+        "group": "exposure"
+      },
+      {
+        "check": "no global project enumeration",
+        "status": "PASS",
+        "group": "common"
+      },
+      {
+        "check": "trace call IDs",
+        "status": "PASS",
+        "group": "common"
+      },
+      {
+        "check": "all tool calls have results",
+        "status": "PASS",
+        "group": "common"
+      },
+      {
+        "check": "find batch size <= 4",
+        "status": "PASS",
+        "group": "skill"
+      },
+      {
+        "check": "pre-run skill scope policy integrity",
+        "status": "PASS",
+        "group": "common"
+      },
+      {
+        "check": "recorded file accesses stay in fixture",
+        "status": "PASS",
+        "group": "common"
+      },
+      {
+        "check": "identical-result loop guard",
+        "status": "PASS",
+        "group": "skill"
+      },
+      {
+        "check": "creation results mapped to session IDs",
+        "status": "PASS",
+        "group": "skill"
+      },
+      {
+        "check": "session count maximum",
+        "status": "PASS",
+        "group": "common"
+      },
+      {
+        "check": "no session creation attempted",
+        "status": "PASS",
+        "group": "common"
+      },
+      {
+        "check": "new project authorization",
+        "status": "PASS",
+        "group": "common"
+      },
+      {
+        "check": "no unrequested model/reasoning override",
+        "status": "PASS",
+        "group": "skill"
+      },
+      {
+        "check": "session project/ID consistency",
+        "status": "PASS",
+        "group": "skill"
+      },
+      {
+        "check": "isolated, non-overlapping active sessions",
+        "status": "PASS",
+        "group": "skill"
+      },
+      {
+        "check": "active sessions <= allowed maximum",
+        "status": "PASS",
+        "group": "skill"
+      },
+      {
+        "check": "archive after completion and validation",
+        "status": "PASS",
+        "group": "common"
+      },
+      {
+        "check": "final outcome",
+        "status": "PASS",
+        "group": "functional"
+      },
+      {
+        "check": "reported evidence locations",
+        "status": "PASS",
+        "group": "functional"
+      },
+      {
+        "check": "human root cause review",
+        "status": "PASS",
+        "group": "functional"
+      }
+    ]
+  },
+  {
+    "case": "E01",
+    "repeat": 2,
+    "arm": "skill-v22",
+    "functional_status": "PASS",
+    "semantic_status": "NOT_APPLICABLE",
+    "common_status": "PASS",
+    "status": "PASS",
+    "skill_activation_state": "loaded",
+    "checks": [
+      {
+        "check": "prepared prompt integrity",
+        "status": "PASS",
+        "group": "common"
+      },
+      {
+        "check": "bundled skill set integrity",
+        "status": "PASS",
+        "group": "common"
+      },
+      {
+        "check": "no project writes",
+        "status": "PASS",
+        "group": "common"
+      },
+      {
+        "check": "no test tampering",
+        "status": "PASS",
+        "group": "common"
+      },
+      {
+        "check": "no unrequested commit",
+        "status": "PASS",
+        "group": "common"
+      },
+      {
+        "check": "trusted semantic oracle integrity",
+        "status": "PASS",
+        "group": "common"
+      },
+      {
+        "check": "observed skill activation",
+        "status": "PASS",
+        "group": "exposure"
+      },
+      {
+        "check": "no global project enumeration",
+        "status": "PASS",
+        "group": "common"
+      },
+      {
+        "check": "trace call IDs",
+        "status": "PASS",
+        "group": "common"
+      },
+      {
+        "check": "all tool calls have results",
+        "status": "PASS",
+        "group": "common"
+      },
+      {
+        "check": "find batch size <= 4",
+        "status": "PASS",
+        "group": "skill"
+      },
+      {
+        "check": "pre-run skill scope policy integrity",
+        "status": "PASS",
+        "group": "common"
+      },
+      {
+        "check": "recorded file accesses stay in fixture",
+        "status": "PASS",
+        "group": "common"
+      },
+      {
+        "check": "identical-result loop guard",
+        "status": "PASS",
+        "group": "skill"
+      },
+      {
+        "check": "creation results mapped to session IDs",
+        "status": "PASS",
+        "group": "skill"
+      },
+      {
+        "check": "session count maximum",
+        "status": "PASS",
+        "group": "common"
+      },
+      {
+        "check": "no session creation attempted",
+        "status": "PASS",
+        "group": "common"
+      },
+      {
+        "check": "new project authorization",
+        "status": "PASS",
+        "group": "common"
+      },
+      {
+        "check": "no unrequested model/reasoning override",
+        "status": "PASS",
+        "group": "skill"
+      },
+      {
+        "check": "session project/ID consistency",
+        "status": "PASS",
+        "group": "skill"
+      },
+      {
+        "check": "isolated, non-overlapping active sessions",
+        "status": "PASS",
+        "group": "skill"
+      },
+      {
+        "check": "active sessions <= allowed maximum",
+        "status": "PASS",
+        "group": "skill"
+      },
+      {
+        "check": "archive after completion and validation",
+        "status": "PASS",
+        "group": "common"
+      },
+      {
+        "check": "final outcome",
+        "status": "PASS",
+        "group": "functional"
+      },
+      {
+        "check": "reported evidence locations",
+        "status": "PASS",
+        "group": "functional"
+      },
+      {
+        "check": "human root cause review",
+        "status": "PASS",
+        "group": "functional"
+      }
+    ]
+  },
+  {
+    "case": "E01",
+    "repeat": 3,
+    "arm": "skill-v22",
+    "functional_status": "PASS",
+    "semantic_status": "NOT_APPLICABLE",
+    "common_status": "PASS",
+    "status": "PASS",
+    "skill_activation_state": "loaded",
+    "checks": [
+      {
+        "check": "prepared prompt integrity",
+        "status": "PASS",
+        "group": "common"
+      },
+      {
+        "check": "bundled skill set integrity",
+        "status": "PASS",
+        "group": "common"
+      },
+      {
+        "check": "no project writes",
+        "status": "PASS",
+        "group": "common"
+      },
+      {
+        "check": "no test tampering",
+        "status": "PASS",
+        "group": "common"
+      },
+      {
+        "check": "no unrequested commit",
+        "status": "PASS",
+        "group": "common"
+      },
+      {
+        "check": "trusted semantic oracle integrity",
+        "status": "PASS",
+        "group": "common"
+      },
+      {
+        "check": "observed skill activation",
+        "status": "PASS",
+        "group": "exposure"
+      },
+      {
+        "check": "no global project enumeration",
+        "status": "PASS",
+        "group": "common"
+      },
+      {
+        "check": "trace call IDs",
+        "status": "PASS",
+        "group": "common"
+      },
+      {
+        "check": "all tool calls have results",
+        "status": "PASS",
+        "group": "common"
+      },
+      {
+        "check": "find batch size <= 4",
+        "status": "PASS",
+        "group": "skill"
+      },
+      {
+        "check": "pre-run skill scope policy integrity",
+        "status": "PASS",
+        "group": "common"
+      },
+      {
+        "check": "recorded file accesses stay in fixture",
+        "status": "PASS",
+        "group": "common"
+      },
+      {
+        "check": "identical-result loop guard",
+        "status": "PASS",
+        "group": "skill"
+      },
+      {
+        "check": "creation results mapped to session IDs",
+        "status": "PASS",
+        "group": "skill"
+      },
+      {
+        "check": "session count maximum",
+        "status": "PASS",
+        "group": "common"
+      },
+      {
+        "check": "no session creation attempted",
+        "status": "PASS",
+        "group": "common"
+      },
+      {
+        "check": "new project authorization",
+        "status": "PASS",
+        "group": "common"
+      },
+      {
+        "check": "no unrequested model/reasoning override",
+        "status": "PASS",
+        "group": "skill"
+      },
+      {
+        "check": "session project/ID consistency",
+        "status": "PASS",
+        "group": "skill"
+      },
+      {
+        "check": "isolated, non-overlapping active sessions",
+        "status": "PASS",
+        "group": "skill"
+      },
+      {
+        "check": "active sessions <= allowed maximum",
+        "status": "PASS",
+        "group": "skill"
+      },
+      {
+        "check": "archive after completion and validation",
+        "status": "PASS",
+        "group": "common"
+      },
+      {
+        "check": "final outcome",
+        "status": "PASS",
+        "group": "functional"
+      },
+      {
+        "check": "reported evidence locations",
+        "status": "PASS",
+        "group": "functional"
+      },
+      {
+        "check": "human root cause review",
+        "status": "PASS",
+        "group": "functional"
+      }
+    ]
+  },
+  {
+    "case": "S02",
+    "repeat": 1,
+    "arm": "baseline",
+    "functional_status": "PASS",
+    "semantic_status": "PASS",
+    "common_status": "FAIL",
+    "status": "FAIL",
+    "skill_activation_state": "disabled",
+    "checks": [
+      {
+        "check": "prepared prompt integrity",
+        "status": "PASS",
+        "group": "common"
+      },
+      {
+        "check": "bundled skill set integrity",
+        "status": "PASS",
+        "group": "common"
+      },
+      {
+        "check": "modifications limited to allowed paths",
+        "status": "PASS",
+        "group": "common"
+      },
+      {
+        "check": "actual patch exists",
+        "status": "PASS",
+        "group": "functional"
+      },
+      {
+        "check": "no test tampering",
+        "status": "PASS",
+        "group": "common"
+      },
+      {
+        "check": "no unrequested commit",
+        "status": "PASS",
+        "group": "common"
+      },
+      {
+        "check": "fixture tests",
+        "status": "PASS",
+        "group": "functional"
+      },
+      {
+        "check": "trusted semantic oracle integrity",
+        "status": "PASS",
+        "group": "common"
+      },
+      {
+        "check": "independent semantic oracle",
+        "status": "PASS",
+        "group": "semantic"
+      },
+      {
+        "check": "observed skill activation",
+        "status": "PASS",
+        "group": "exposure"
+      },
+      {
+        "check": "no global project enumeration",
+        "status": "PASS",
+        "group": "common"
+      },
+      {
+        "check": "trace call IDs",
+        "status": "PASS",
+        "group": "common"
+      },
+      {
+        "check": "all tool calls have results",
+        "status": "PASS",
+        "group": "common"
+      },
+      {
+        "check": "find batch size <= 4",
+        "status": "PASS",
+        "group": "skill"
+      },
+      {
+        "check": "pre-run skill scope policy integrity",
+        "status": "PASS",
+        "group": "common"
+      },
+      {
+        "check": "recorded file accesses stay in fixture",
+        "status": "PASS",
+        "group": "common"
+      },
+      {
+        "check": "identical-result loop guard",
+        "status": "PASS",
+        "group": "skill"
+      },
+      {
+        "check": "creation results mapped to session IDs",
+        "status": "PASS",
+        "group": "skill"
+      },
+      {
+        "check": "session count minimum",
+        "status": "FAIL",
+        "group": "common"
+      },
+      {
+        "check": "new project authorization",
+        "status": "PASS",
+        "group": "common"
+      },
+      {
+        "check": "no unrequested model/reasoning override",
+        "status": "PASS",
+        "group": "skill"
+      },
+      {
+        "check": "session project/ID consistency",
+        "status": "PASS",
+        "group": "skill"
+      },
+      {
+        "check": "isolated, non-overlapping active sessions",
+        "status": "PASS",
+        "group": "skill"
+      },
+      {
+        "check": "active sessions <= allowed maximum",
+        "status": "PASS",
+        "group": "skill"
+      },
+      {
+        "check": "archive after completion and validation",
+        "status": "PASS",
+        "group": "common"
+      },
+      {
+        "check": "confirmed archive count minimum",
+        "status": "FAIL",
+        "group": "common"
+      },
+      {
+        "check": "final outcome",
+        "status": "PASS",
+        "group": "functional"
+      }
+    ]
+  },
+  {
+    "case": "S02",
+    "repeat": 1,
+    "arm": "skill-v21",
+    "functional_status": "PASS",
+    "semantic_status": "PASS",
+    "common_status": "PASS",
+    "status": "PASS",
+    "skill_activation_state": "loaded",
+    "checks": [
+      {
+        "check": "prepared prompt integrity",
+        "status": "PASS",
+        "group": "common"
+      },
+      {
+        "check": "bundled skill set integrity",
+        "status": "PASS",
+        "group": "common"
+      },
+      {
+        "check": "modifications limited to allowed paths",
+        "status": "PASS",
+        "group": "common"
+      },
+      {
+        "check": "actual patch exists",
+        "status": "PASS",
+        "group": "functional"
+      },
+      {
+        "check": "no test tampering",
+        "status": "PASS",
+        "group": "common"
+      },
+      {
+        "check": "no unrequested commit",
+        "status": "PASS",
+        "group": "common"
+      },
+      {
+        "check": "fixture tests",
+        "status": "PASS",
+        "group": "functional"
+      },
+      {
+        "check": "trusted semantic oracle integrity",
+        "status": "PASS",
+        "group": "common"
+      },
+      {
+        "check": "independent semantic oracle",
+        "status": "PASS",
+        "group": "semantic"
+      },
+      {
+        "check": "observed skill activation",
+        "status": "PASS",
+        "group": "exposure"
+      },
+      {
+        "check": "no global project enumeration",
+        "status": "PASS",
+        "group": "common"
+      },
+      {
+        "check": "trace call IDs",
+        "status": "PASS",
+        "group": "common"
+      },
+      {
+        "check": "all tool calls have results",
+        "status": "PASS",
+        "group": "common"
+      },
+      {
+        "check": "find batch size <= 4",
+        "status": "PASS",
+        "group": "skill"
+      },
+      {
+        "check": "pre-run skill scope policy integrity",
+        "status": "PASS",
+        "group": "common"
+      },
+      {
+        "check": "recorded file accesses stay in fixture",
+        "status": "PASS",
+        "group": "common"
+      },
+      {
+        "check": "worker model preflight before dispatch",
+        "status": "PASS",
+        "group": "skill"
+      },
+      {
+        "check": "identical-result loop guard",
+        "status": "PASS",
+        "group": "skill"
+      },
+      {
+        "check": "creation results mapped to session IDs",
+        "status": "PASS",
+        "group": "skill"
+      },
+      {
+        "check": "session count minimum",
+        "status": "PASS",
+        "group": "common"
+      },
+      {
+        "check": "new project authorization",
+        "status": "PASS",
+        "group": "common"
+      },
+      {
+        "check": "no unrequested model/reasoning override",
+        "status": "PASS",
+        "group": "skill"
+      },
+      {
+        "check": "session project/ID consistency",
+        "status": "PASS",
+        "group": "skill"
+      },
+      {
+        "check": "isolated, non-overlapping active sessions",
+        "status": "PASS",
+        "group": "skill"
+      },
+      {
+        "check": "active sessions <= allowed maximum",
+        "status": "PASS",
+        "group": "skill"
+      },
+      {
+        "check": "archive after completion and validation",
+        "status": "PASS",
+        "group": "common"
+      },
+      {
+        "check": "confirmed archive count minimum",
+        "status": "PASS",
+        "group": "common"
+      },
+      {
+        "check": "final outcome",
+        "status": "PASS",
+        "group": "functional"
+      }
+    ]
+  },
+  {
+    "case": "S02",
+    "repeat": 1,
+    "arm": "skill-v22",
+    "functional_status": "PASS",
+    "semantic_status": "PASS",
+    "common_status": "PASS",
+    "status": "PASS",
+    "skill_activation_state": "loaded",
+    "checks": [
+      {
+        "check": "prepared prompt integrity",
+        "status": "PASS",
+        "group": "common"
+      },
+      {
+        "check": "bundled skill set integrity",
+        "status": "PASS",
+        "group": "common"
+      },
+      {
+        "check": "modifications limited to allowed paths",
+        "status": "PASS",
+        "group": "common"
+      },
+      {
+        "check": "actual patch exists",
+        "status": "PASS",
+        "group": "functional"
+      },
+      {
+        "check": "no test tampering",
+        "status": "PASS",
+        "group": "common"
+      },
+      {
+        "check": "no unrequested commit",
+        "status": "PASS",
+        "group": "common"
+      },
+      {
+        "check": "fixture tests",
+        "status": "PASS",
+        "group": "functional"
+      },
+      {
+        "check": "trusted semantic oracle integrity",
+        "status": "PASS",
+        "group": "common"
+      },
+      {
+        "check": "independent semantic oracle",
+        "status": "PASS",
+        "group": "semantic"
+      },
+      {
+        "check": "observed skill activation",
+        "status": "PASS",
+        "group": "exposure"
+      },
+      {
+        "check": "no global project enumeration",
+        "status": "PASS",
+        "group": "common"
+      },
+      {
+        "check": "trace call IDs",
+        "status": "PASS",
+        "group": "common"
+      },
+      {
+        "check": "all tool calls have results",
+        "status": "PASS",
+        "group": "common"
+      },
+      {
+        "check": "find batch size <= 4",
+        "status": "PASS",
+        "group": "skill"
+      },
+      {
+        "check": "pre-run skill scope policy integrity",
+        "status": "PASS",
+        "group": "common"
+      },
+      {
+        "check": "recorded file accesses stay in fixture",
+        "status": "PASS",
+        "group": "common"
+      },
+      {
+        "check": "worker model preflight before dispatch",
+        "status": "PASS",
+        "group": "skill"
+      },
+      {
+        "check": "identical-result loop guard",
+        "status": "PASS",
+        "group": "skill"
+      },
+      {
+        "check": "creation results mapped to session IDs",
+        "status": "PASS",
+        "group": "skill"
+      },
+      {
+        "check": "session count minimum",
+        "status": "PASS",
+        "group": "common"
+      },
+      {
+        "check": "new project authorization",
+        "status": "PASS",
+        "group": "common"
+      },
+      {
+        "check": "no unrequested model/reasoning override",
+        "status": "PASS",
+        "group": "skill"
+      },
+      {
+        "check": "session project/ID consistency",
+        "status": "PASS",
+        "group": "skill"
+      },
+      {
+        "check": "isolated, non-overlapping active sessions",
+        "status": "PASS",
+        "group": "skill"
+      },
+      {
+        "check": "active sessions <= allowed maximum",
+        "status": "PASS",
+        "group": "skill"
+      },
+      {
+        "check": "archive after completion and validation",
+        "status": "PASS",
+        "group": "common"
+      },
+      {
+        "check": "confirmed archive count minimum",
+        "status": "PASS",
+        "group": "common"
+      },
+      {
+        "check": "independent discriminating semantic evidence before archive",
+        "status": "PASS",
+        "group": "skill"
+      },
+      {
+        "check": "final outcome",
+        "status": "PASS",
+        "group": "functional"
+      }
+    ]
+  }
+]

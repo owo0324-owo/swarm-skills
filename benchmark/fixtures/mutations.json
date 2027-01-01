@@ -1,0 +1,22 @@
+{
+  "loop": {
+    "path": "swarm_lab/tool_loop.py",
+    "old": "        if stalls >= 2:\n            break",
+    "new": "        if stalls >= attempts:\n            break"
+  },
+  "round": {
+    "path": "swarm_lab/pricing.py",
+    "old": "return (cents * (100 - percent) + 50) // 100",
+    "new": "return cents * (100 - percent) // 100"
+  },
+  "quantity": {
+    "path": "swarm_lab/pricing.py",
+    "old": "if quantity < 0:",
+    "new": "if quantity == 0:"
+  },
+  "parser": {
+    "path": "swarm_lab/parser.py",
+    "old": "if x.strip()]",
+    "new": "]"
+  }
+}

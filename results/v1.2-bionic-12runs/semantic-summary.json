@@ -1,0 +1,26 @@
+[
+  {
+    "case": "S02",
+    "arm": "baseline",
+    "inputs": 20307,
+    "mismatches": 0,
+    "oracle": "PASS",
+    "source": "original grader independent semantic oracle"
+  },
+  {
+    "case": "S02",
+    "arm": "skill-v21",
+    "inputs": 20307,
+    "mismatches": 0,
+    "oracle": "PASS",
+    "source": "original grader independent semantic oracle"
+  },
+  {
+    "case": "S02",
+    "arm": "skill-v22",
+    "inputs": 20307,
+    "mismatches": 0,
+    "oracle": "PASS",
+    "source": "original grader independent semantic oracle"
+  }
+]
