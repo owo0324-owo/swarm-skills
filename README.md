@@ -2,18 +2,18 @@
 
 Bionic-native agent workflows for read-only code exploration and bounded delegated software changes.
 
-**First public release candidate: v0.1.0-experimental** · [繁體中文](README.zh-TW.md) · [Installation](docs/INSTALL.md) · [Benchmark](benchmark/README.md)
+**Experimental release: v0.2.0-experimental (local Skills 1.2)** · [繁體中文](README.zh-TW.md) · [Installation](docs/INSTALL.md) · [Benchmark](benchmark/README.md)
 
 > **Warning — experimental AI-agent instructions.** Not a sandbox or security mechanism. A delegated agent can make mistakes, modify files, run commands or expose data through enabled tools. Back up your project, use a disposable or appropriately sandboxed workspace, grant minimal permissions, and independently review changes. Do not run unreviewed candidate code using benchmark `--run-tests`. Read [SAFETY.md](SAFETY.md) before use.
 
-This is a packaging and documentation release. Both Skill files are byte-identical to the previously tested V2.2 instructions. The V1.2 benchmark and all historical numerical results are unchanged; the public report omits an unrelated operational setting. **No new model runs were conducted for V0.1.** Multi-framework support is reserved for a future release.
+This release packages the RC2 instructions and changes `swarm-it` to require an explicit worker-session command approval mode before first dispatch, describes the four verified Bionic UI choices, and offers a manual draft fallback when automatic configuration is unverified; it no longer silently assumes Auto Review, the host default, or the parent mode. The root `swarm-explore` only receives a version marker; its instructions are unchanged. The frozen V2.2 comparator skills, V1.2 benchmark and all historical numerical results are unchanged; the public report omits an unrelated operational setting. **RC1 had a limited real-host prompt-level pilot. RC2/current instructions are not native-validated end to end; automatic worker mode application remains unverified.** Multi-framework support is reserved for a future release. See [worker permission selection](docs/WORKER_PERMISSIONS.md).
 
 ## What it does
 
 | Skill | Purpose |
 |---|---|
 | [swarm-explore](skills/swarm-explore/SKILL.md) | Read-only investigation: use direct file evidence for small tasks; delegate independent exploration only when useful, and verify findings directly. |
-| [swarm-it](skills/swarm-it/SKILL.md) | Explicitly authorized worker sessions: verify the actual model route, isolate the permitted work, delegate, independently validate semantics/tests, and confirm archival when finished. |
+| [swarm-it](skills/swarm-it/SKILL.md) | Explicitly authorized worker sessions: confirm the user-selected worker command approval mode, verify the actual model route, isolate the permitted work, delegate, independently validate semantics/tests, and confirm archival when finished. |
 
 Swarm is an instruction-based workflow, not a model, an inference engine, a sandbox or a security product. The Skills require the Bionic host's native tools (including agentic_find or session_control/introspection as applicable). Standard LM Studio chat/API access alone is not sufficient. The only tested model to date is NemoChonk-Nano-95B-A7B IQ3_XXS in Bionic on a Mac Studio M5 Max 64 GB. No other model, framework, parallel throughput or long-context behavior has been validated.
 
@@ -23,7 +23,7 @@ Read [docs/INSTALL.md](docs/INSTALL.md). Import the two folders in `skills/` usi
 
 ## Native pilot results — V2.2 + benchmark V1.2
 
-12 native executions: 4 matched three-arm sets (three E01 sets, one S02 set). Historical results, not new V0.1 behavior tests. Exact source, public data and limitations are included.
+12 native executions: 4 matched three-arm sets (three E01 sets, one S02 set). Historical V2.2 results, not evidence for the new V0.2 permission-selection behavior. Exact source, public data and limitations are included.
 
 | Case/metric | Baseline | V2.1 | V2.2 |
 |---|---:|---:|---:|
@@ -57,9 +57,12 @@ The original benchmark includes 29 scenarios and 52 evaluator self-tests. Passin
 
 ## Roadmap
 
-- V0.1: Bionic-only source distribution and public documentation.
+- V0.1.0: Bionic-only source distribution and public documentation.
+- V0.2 (local Skills 1.2): explicit worker command approval selection before dispatch; automatic mode application remains unverified.
 - Future: independent variants for other agent frameworks, **no cross-framework interoperation**. Not part of this release.
 
 ## License and publication status
 
 Licensed under the [MIT License](LICENSE). Copyright (c) 2027 owo0324-owo. This is an experimental release candidate, not a stable or security-certified release. See [publication checklist](docs/PUBLISH.md), [safety and disclaimer](SAFETY.md), and [security reporting](SECURITY.md). Independent community project; not affiliated with or endorsed by Bionic, LM Studio, or model/engine providers.
+
+[RC1 pilot / RC2 limitations](docs/WORKER_PERMISSION_PILOT_2027-01-02.md)

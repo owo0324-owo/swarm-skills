@@ -1,5 +1,19 @@
 # Changelog
 
+## v0.2.0-experimental / local Skills 1.2 — 2027-01-02
+
+- Publish RC2 worker-permission instructions as an experimental update; native automatic application remains unverified. RC1 prompt-level results and limitations are documented separately.
+- Label both runtime Skills as 1.2; swarm-explore instructions unchanged apart from the version marker.
+- Preserve Benchmark V1.2, frozen comparator bytes and all historical numerical results. No cross-framework support in this release.
+
+## v0.1.1-experimental (candidate) — 2027-01-02
+
+- Require explicit first-dispatch worker command approval mode selection in swarm-it, with scoped reuse only by user authorization.
+- RC2: explicitly describe each observed Bionic UI option and provide a user-operated draft fallback when automated mode configuration is unverified. RC2 itself is not native-validated.
+- Require verified native configuration before work starts; no defaulting to Auto Review or parent permissions. Stop on missing capability, unknown or mismatched mode; do not alter global host settings.
+- Add native validation protocol. No new model/host behavior test yet.
+- Preserve the existing v0.1.0 release, swarm-explore, frozen Benchmark V1.2 comparator skills and historical results.
+
 ## v0.1.0-experimental (candidate) — 2027-01-01
 
 - Bionic-only GitHub-ready source and documentation packaging.

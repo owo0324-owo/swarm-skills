@@ -8,6 +8,8 @@ disable-model-invocation: false
 
 # swarm-explore
 
+**Skill 版本：1.2｜公開套件：v0.2.0-experimental**
+
 ## 1. 選擇最小必要方式
 
 - 使用者手動選用，或模型判斷需要調查程式問題時，允許唯讀查證；只要求規劃或解釋而不執行時，不呼叫探索工具。
