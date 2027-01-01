@@ -9,7 +9,7 @@ disable-model-invocation: true
 
 # swarm-it
 
-**Skill 版本：1.3｜公開套件：v0.3.0-experimental**
+**Skill 版本：1.3.1｜公開套件：v0.3.1-experimental**
 
 ## 1. 授權與需求
 
@@ -28,25 +28,25 @@ disable-model-invocation: true
 
 依序執行：
 
-1. **Task Identification（任務識別）**：建立唯一 Task ID，並保存目標、交付契約雜湊、Project ID 與 Repository。
+1. **Task Identification（任務識別）**：建立唯一 Task ID，並保存目標、交付契約雜湊、Project ID 與 Repository；同一 Task ID 不得跨 Project 重用。
 2. **Model Preflight（模型預檢）**：從 Host 實際模型清單取得精確 Model ID 和可用性證據。
 3. **Session Allocation（Session 配置）**：綁定 Task ID、Session ID、Worker ID 與 Workspace ID；資源不足時進入佇列。
 4. **Session Creation（Session 建立）**：先建立尚未派工的 Worker Session，不要求先取得受限操作的權限證據。
-5. **Permission Verification（權限驗證）**：建立後查詢實際權限；Host 不提供查詢 API 時標為 `unknown`，不偽造證據。
-6. **Task Dispatch（任務派遣）**：只有通過適用操作的權限檢查才送出任務提示；重複派遣與執行中重複送出都禁止。
+5. **Permission Verification（權限驗證）**：建立後按具體操作查詢權限，並將授予綁定操作、Project、Session 與 Workspace；Host 不提供查詢 API 時標為 `unknown`，不偽造證據。
+6. **Task Dispatch（任務派遣）**：只有通過該操作的權限檢查才送出任務提示；`dispatch_unknown`、`create_unknown` 及執行中狀態都禁止再次派遣。
 7. **Execution（執行）**：保留 Host 實際狀態，Idle 不等於語意完成。
 8. **Result Verification（結果驗證）**：主模型獨立檢查 diff、測試與語意；只有派遣後完成且驗收器通過才能進入 `result_verified`。
-9. **Session Archive（Session 封存）**：驗收後才封存，並查證 Host 與本地狀態一致；封存失敗不宣稱成功。
+9. **Session Archive（Session 封存）**：驗收後才封存；必須確認 Host 明確回傳 Archived，才能更新本地狀態，否則維持原狀態。
 
 核心原則：**Fail-closed on restricted operations, not on session creation.** 受限操作缺少權限時阻擋該操作，不阻擋 Session 建立或其他已授權的非受限工作，也不無限重試。
 
 ## 4. Session Isolation（Session 隔離）
 
 - 每個獨立任務必須有唯一 Task ID；不同 Task ID 不得共用執行中的 Worker Session。
-- 同一任務的延續、修正及重新驗收，才可重用原 Session；重用前必須確認相同契約雜湊、Session 未封存且 Host 狀態有效。
+- 同一任務的延續、修正及重新驗收，才可重用原 Session；重用前必須確認相同契約雜湊、Project ID、Repository、Session 未封存且 Host 狀態有效。
 - 不得僅依模型名稱、專案名稱或最近使用的 Session 判定重用。
 - Task ID、Session ID、Worker ID、Workspace ID 必須一一綁定；封存 Session 不得自動分配給新任務。
-- 建立與派遣都使用原子狀態變更與 reservation；結果不確定時保留 `create_unknown` 或 `dispatch_unknown`，禁止自動重試。
+- 建立與派遣都使用原子狀態變更與 reservation；結果不確定時保留 `create_unknown` 或 `dispatch_unknown`，禁止自動重試或再次分配；舊的 `failed` 建立狀態也不得自動重試。
 - 保留最多兩個 Worker 的上限；Host 並行能力未證實時降為串行。資源不足進入佇列，不把不同任務塞進同一 Session。
 - 同一 Repository 的並行寫入任務必須使用 Git Worktree 或其他獨立工作區；`GitWorktreeAllocator` 會為每個 Task 建立獨立 Worktree。
 
@@ -56,12 +56,13 @@ disable-model-invocation: true
 - 使用者可明確指定其他可用模型；未經授權不得自動切換付費雲端模型。
 - 若 Host 支援原生權限設定，只有在使用者明確授權且能力已驗證時才配置；可在 Session 建立後、派遣前配置並查證。
 - 若 Host 不支援建立前權限設定，允許建立 Session 後再驗證。缺少必要權限時，提供 Host UI 人工授權流程，不偽造權限證據或繞過安全機制。
+- 權限授予必須按 operation 綁定，讀取授權不能用於 write 或 git_push；舊的全域 verified 紀錄不作為授權證據。
 - 權限不足只阻擋需要該權限的操作；非受限工作可繼續。預檢失敗或回應不明時停止該流程，不進入無限重試。
 
 ## 6. 可執行 Runtime（可執行執行期）
 
 - `scripts/swarm_runtime/host.py` 提供 Bionic Host Adapter 與能力狀態；`manager.py` 提供 Session Manager；`workspace.py` 提供 Git Worktree 隔離。
-- 状態檔只保存 Task、Session、Worker、Workspace ID 與生命週期狀態，不保存對話內容、API Key、Token 或憑證。
+- 状態檔只保存 Task、Session、Worker、Workspace ID、操作權限授予引用與生命週期狀態，不保存對話內容、API Key、Token 或憑證。
 - 命令列入口為 `python3 -m swarm_runtime.cli`。Host bridge 必須由使用者設定 `SWARM_BIONIC_TOOL_COMMAND`；本專案不假設 shell 上已有 `bionic_tool` 命令。
 - `BionicToolAdapter` 的權限 configurer／inspector 必須由 Host 整合層明確提供；未提供時只能降級，不能宣稱權限已驗證。
 - 離線回歸測試：`python3 -B -m unittest tests/test_swarm_runtime.py -v`。Mock 測試只證明邏輯，不替代實機 Host 整合測試。

@@ -1,7 +1,7 @@
 """任務、Session、Worker 與工作區的身分契約。"""
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field, fields
 from datetime import datetime, timezone
 import hashlib
 import re
@@ -29,6 +29,7 @@ class TaskRecord:
     task_id: str
     contract_hash: str
     project_id: str
+    host_project_id: str | None = None
     repository: str = ""
     state: str = "identified"
     session_id: str | None = None
@@ -56,7 +57,8 @@ class TaskRecord:
 
     @classmethod
     def from_dict(cls, data: dict) -> "TaskRecord":
-        return cls(**data)
+        names = {item.name for item in fields(cls)}
+        return cls(**{key: value for key, value in data.items() if key in names})
 
 
 @dataclass
@@ -70,9 +72,7 @@ class SessionRecord:
     state: str = "created"
     archived: bool = False
     dispatch_count: int = 0
-    permission_status: str = "unknown"
-    permission_mode: str | None = None
-    permission_evidence: str = ""
+    permission_grants: dict[str, dict] = field(default_factory=dict)
     host_status: str = "unknown"
     created_at: str = ""
     updated_at: str = ""
@@ -103,6 +103,23 @@ class SessionRecord:
 
     @classmethod
     def from_dict(cls, data: dict) -> "SessionRecord":
+        names = {item.name for item in fields(cls)}
+        return cls(**{key: value for key, value in data.items() if key in names})
+
+
+@dataclass
+class PermissionGrant:
+    operation: str
+    allowed: bool | None
+    mode: str | None
+    evidence: str
+    project_id: str
+    session_id: str
+    workspace_id: str
+    verified_at: str
+
+    @classmethod
+    def from_dict(cls, data: dict) -> "PermissionGrant":
         return cls(**data)
 
 

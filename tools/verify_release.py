@@ -19,7 +19,7 @@ def require(ok, message):
 
 def verify():
     manifest = json.loads((ROOT/"release-manifest.json").read_text(encoding="utf-8"))
-    require(manifest["release"] == "0.3.0-experimental" and manifest["local_skill_version"] == "1.3" and manifest["scope"] == "Bionic only",
+    require(manifest["release"] == "0.3.1-experimental" and manifest["local_skill_version"] == "1.3.1" and manifest["scope"] == "Bionic only",
             "Wrong release scope.")
     require((ROOT/"VERSION").read_text().strip()==manifest["release"], "Release VERSION mismatch.")
     expected = manifest["sha256"]
@@ -37,7 +37,7 @@ def verify():
     explore = "swarm-explore/SKILL.md"
     worker = "swarm-it/SKILL.md"
     explore_marker = "\n**Skill 版本：1.2｜公開套件：v0.2.0-experimental**\n".encode("utf-8")
-    worker_marker = "\n**Skill 版本：1.3｜公開套件：v0.3.0-experimental**\n".encode("utf-8")
+    worker_marker = "\n**Skill 版本：1.3.1｜公開套件：v0.3.1-experimental**\n".encode("utf-8")
     root_explore = (ROOT/"skills"/explore).read_bytes()
     require(root_explore.count(explore_marker) == 1 and root_explore.replace(explore_marker, b"", 1) == (ROOT/"benchmark/skills"/explore).read_bytes(),
             "Root swarm-explore differs beyond its version marker.")

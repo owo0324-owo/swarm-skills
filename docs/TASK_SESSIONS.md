@@ -7,7 +7,7 @@
 - **Worker ID（工作者識別碼）**：Runtime 分配的獨立工作者身分，不能用模型名稱代替。
 - **Workspace ID（工作區識別碼）**：綁定 Task 的工作區；寫入任務必須使用獨立 Worktree 或其他隔離機制。
 
-同一 Task ID 只能在目標、行為契約、修改範圍與驗收條件一致時重用。契約雜湊不同時必須拒絕，不能把新任務附加到舊 Session。封存 Session 不進入可用池，已封存任務也不能自動分配新 Session。
+同一 Task ID 只能在目標、行為契約、修改範圍、Project ID 與 Repository 一致時重用。契約雜湊或 Project ID 不同時必須拒絕，不能把新任務附加到舊 Session；Task 與 Session 的 Host Project ID 也必須一致。封存 Session 不進入可用池，已封存任務也不能自動分配新 Session。
 
 ## 九步生命週期
 
@@ -15,7 +15,7 @@
 2. Model Preflight：從 Host 模型清單取得精確 Model ID。
 3. Session Allocation：綁定四種 ID，資源不足時進入佇列。
 4. Session Creation：先建立尚未派工的 Session。
-5. Permission Verification：建立後查證權限；API unavailable 時標為 unknown。
+5. Permission Verification：建立後按 operation 查證權限，並綁定 Project、Session 與 Workspace；API unavailable 時標為 unknown。
 6. Task Dispatch：只有適用操作通過權限檢查才派遣。
 7. Execution：保留 Host 實際狀態。
 8. Result Verification：主模型獨立驗證語意、diff 與測試。
@@ -29,7 +29,10 @@
 - 不同任務資源不足時進入 `queued`，不把任務塞進舊 Session。
 - 分配使用 reservation 與原子狀態檔；同 Task 同時分配只會有一個建立勝出。
 - 派遣使用 dispatch_count 與狀態轉換；執行中重複派遣會被拒絕。
-- Session Creation 或 Task Dispatch 回應不確定時保留 `create_unknown`／`dispatch_unknown`，禁止自動重試。
+- `dispatch_unknown` 不得再次派遣、等待或自動驗收；`create_unknown` 與舊 `failed` 建立狀態不得再次分配。
+- Session Creation 或 Task Dispatch 回應不確定時保留 `create_unknown`／`dispatch_unknown` 與 reservation，禁止自動重試；逾時也不會釋放容量。
+- 權限授予按 operation 保存，讀取授權不能用於 write 或 git_push；舊全域 verified 紀錄不作為授權證據。
+- 封存只有在 Host 明確回傳 Archived 後才更新本地狀態。
 - 相同 Repository 的並行寫入任務必須傳入 `GitWorktreeAllocator` 建立的 WorkspaceRecord；Runtime 會拒絕缺少獨立工作區的寫入任務。
 
 ## 實機觀察範圍

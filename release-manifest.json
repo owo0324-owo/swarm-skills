@@ -1,7 +1,7 @@
 {
-  "release": "0.3.0-experimental",
+  "release": "0.3.1-experimental",
   "scope": "Bionic only",
-  "skill_revision": "swarm-explore 維持歷史 V2.2；swarm-it 本機 1.3，含可執行 Session lifecycle Runtime",
+  "skill_revision": "swarm-explore 維持歷史 V2.2；swarm-it 本機 1.3.1，含 fail-safe Session lifecycle Runtime",
   "benchmark_revision": "1.2 unchanged",
   "historical_result_scope": "12 native runs; 4 matched triads; E01/S02 only",
   "source_archives": {
@@ -38,12 +38,12 @@
     "results/v1.2-bionic-12runs/results.csv": "0c4b4e20480401215005d6927ab9d3e332987b43c670d1476eda7511e94eeb41",
     "results/v1.2-bionic-12runs/semantic-summary.json": "0e8f0a8bc44062ba8ae4da3bfebf3241eaf791be3bf203edd51bca7e41b205ad",
     "skills/swarm-explore/SKILL.md": "3ac3f10de8466fe81bedeb966c0987a4541c2b05eebc447beb03d114b5a13eeb",
-    "skills/swarm-it/SKILL.md": "8c101d8c1cd11428c9e78970ea41739dd0dd15faa1e0a14ee2d6d6d5a7647a90",
+    "skills/swarm-it/SKILL.md": "ab43fcff5f65c748b3bafe9f0c48fb1815dc7303d261c6bbf4bc8beb491378a1",
     "skills/swarm-it/scripts/swarm_runtime/__init__.py": "982289e4ffda98363b243c33cf2db743209e21eb1cad014104ade8811e9371b1",
     "skills/swarm-it/scripts/swarm_runtime/cli.py": "1525f581867325c5812fe494ad6dd780585d603f7d17504e41e8930b008c0d5f",
-    "skills/swarm-it/scripts/swarm_runtime/host.py": "e31463032cf8182f9c96813c96e5c5072585355dd11315c96c2409d9497e2b6b",
-    "skills/swarm-it/scripts/swarm_runtime/identity.py": "488b108d76048a5cbe67d10c77b2b1d9d31bb1aa62ecf955e8262192ee912396",
-    "skills/swarm-it/scripts/swarm_runtime/manager.py": "77a1060efc929b884ae36a5d2e1440193293df435c9ce18d24039bffa866f6e8",
+    "skills/swarm-it/scripts/swarm_runtime/host.py": "47f8c64f15fdff83b4d097e1d7c0875a68329b03df3691817bbc290eec5cd362",
+    "skills/swarm-it/scripts/swarm_runtime/identity.py": "20d1570215d5fa562006c45b790da61006e54ad250b7758c9b832b3cc8984e7e",
+    "skills/swarm-it/scripts/swarm_runtime/manager.py": "f218328160cc5e0fd9cfee7b3d20c5a485acf58063ea78235148a390f9245287",
     "skills/swarm-it/scripts/swarm_runtime/state.py": "55c165b90e7cb7115c010fc6e15266c48496d43465f71b5be2641827705ca4a9",
     "skills/swarm-it/scripts/swarm_runtime/workspace.py": "e88267aee537a890b572572e1364a25f80a3ce6ab76c414d23db8fd7d28cdab7"
   },
@@ -56,9 +56,9 @@
   },
   "historical_comparator_revision": "Frozen V2.2 and V2.1 in benchmark/; historical results do not validate current swarm-it",
   "worker_permission_validation": "PARTIAL_NATIVE",
-  "candidate_revision": "session-lifecycle-v1",
-  "local_skill_version": "1.3",
+  "candidate_revision": "session-lifecycle-v1.1",
+  "local_skill_version": "1.3.1",
   "previous_prompt_level_pilot": "docs/WORKER_PERMISSION_PILOT_2027-01-02.md",
   "native_validation_scope": "已觀察 Session 建立、模型選擇、狀態回讀、唯讀派遣、並行執行與封存；權限設定／查詢未驗證",
-  "offline_runtime_tests": "17 項 unittest 測試通過；歷史 benchmark 52 項測試通過"
+  "offline_runtime_tests": "25 項 unittest 測試通過；歷史 benchmark 52 項測試通過"
 }

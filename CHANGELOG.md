@@ -1,5 +1,13 @@
 # Changelog
 
+## v0.3.1-experimental / swarm-it Skill 1.3.1 — 2027-01-02
+
+- `dispatch_unknown` 與 `create_unknown` 禁止再次派遣、等待或重新分配；建立逾時保留 reservation。
+- 權限授予按 operation、Project、Session 與 Workspace 綁定，舊全域 verified 紀錄不作為授權證據。
+- Task ID 重用必須比對 Project ID、Repository 與契約；Session 的 Host Project ID 也須一致。
+- 封存只有在 Host 明確確認 Archived 後才更新本地狀態。
+- 新增五項 fail-safe 回歸測試，Runtime 測試總數為 25 項。
+
 ## v0.3.0-experimental / swarm-it Skill 1.3 — 2027-01-02
 
 - 修正 Permission Preflight Deadlock：先建立尚未派工的 Worker Session，再查證權限；受限操作 fail-closed，不阻擋 Session 建立。

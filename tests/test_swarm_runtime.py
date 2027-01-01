@@ -2,6 +2,7 @@
 """以隔離 Fake Host（模擬 Host）執行 Session lifecycle 回歸測試。"""
 from __future__ import annotations
 
+import json
 import sys
 import tempfile
 import threading
@@ -26,7 +27,10 @@ from swarm_runtime.manager import (
     DuplicateDispatchError,
     PermissionDenied,
     ResultVerificationError,
+    SessionCreationError,
     SessionManager,
+    StaleSessionError,
+    TaskContractConflict,
 )
 from swarm_runtime.workspace import GitWorktreeAllocator
 
@@ -326,6 +330,104 @@ class SessionLifecycleTests(unittest.TestCase):
         self.assertEqual(created.session_id, "session-live")
         self.assertEqual(inspected.status, "Idle")
         self.assertEqual(inspected.model_id, MODEL_ID)
+
+    def test_dispatch_unknown_cannot_be_dispatched_or_waited_again(self):
+        self.identify("task-unknown-dispatch")
+        self.allocate("task-unknown-dispatch")
+        self.manager.verify_permissions("task-unknown-dispatch", operation="read_only")
+        def fail_send(*args, **kwargs):
+            self.host.send_calls.append(args[1])
+            raise HostError("派遣結果不明")
+        self.host.send_prompt = fail_send
+        with self.assertRaises(Exception):
+            self.manager.dispatch(task_id="task-unknown-dispatch", prompt="第一次", operation="read_only")
+        with self.assertRaises(StaleSessionError):
+            self.manager.dispatch(task_id="task-unknown-dispatch", prompt="第二次", operation="read_only")
+        with self.assertRaises(StaleSessionError):
+            self.manager.wait("task-unknown-dispatch")
+        self.assertEqual(len(self.host.send_calls), 1)
+
+    def test_permission_grant_is_bound_to_operation(self):
+        self.identify("task-operation-scope")
+        self.allocate("task-operation-scope")
+        self.manager.verify_permissions("task-operation-scope", operation="read_only")
+        for operation in ("write", "git_push"):
+            with self.subTest(operation=operation):
+                with self.assertRaises(PermissionDenied):
+                    self.manager.dispatch(task_id="task-operation-scope", prompt=operation, operation=operation)
+        self.assertEqual(self.host.send_calls, [])
+
+    def test_task_id_cannot_be_reused_across_projects(self):
+        self.manager.identify_task(task_id="task-cross-project", contract="同一契約", project_id="project-a")
+        with self.assertRaises(TaskContractConflict):
+            self.manager.identify_task(task_id="task-cross-project", contract="同一契約", project_id="project-b")
+        self.assertEqual(len(self.host.create_calls), 0)
+
+    def test_archive_requires_host_archived_confirmation(self):
+        self.identify("task-archive-confirmation")
+        self.allocate("task-archive-confirmation")
+        self.manager.verify_permissions("task-archive-confirmation", operation="read_only")
+        self.manager.dispatch(task_id="task-archive-confirmation", prompt="執行", operation="read_only")
+        self.manager.wait("task-archive-confirmation")
+        self.manager.verify_result("task-archive-confirmation", verifier=lambda session: True)
+        self.host.archive_session = lambda project_id, session_id: HostSession(
+            project_id=project_id,
+            session_id=session_id,
+            title="",
+            status="Idle",
+            archived=False,
+        )
+        with self.assertRaises(Exception):
+            self.manager.archive("task-archive-confirmation")
+        self.assertFalse(self.manager.get_session("task-archive-confirmation").archived)
+        self.assertEqual(self.manager.get_session("task-archive-confirmation").state, "result_verified")
+
+    def test_session_creation_timeout_cannot_allocate_another_worker(self):
+        self.identify("task-create-timeout")
+        calls = []
+        def timeout_create(*args, **kwargs):
+            calls.append(args)
+            raise TimeoutError("建立逾時，結果不明")
+        self.host.create_session = timeout_create
+        with self.assertRaises(SessionCreationError):
+            self.allocate("task-create-timeout")
+        self.assertEqual(self.manager.get_task("task-create-timeout").state, "create_unknown")
+        with self.assertRaises(StaleSessionError):
+            self.allocate("task-create-timeout")
+        self.assertEqual(len(calls), 1)
+
+    def test_matching_operation_grant_allows_restricted_operation(self):
+        self.identify("task-write-grant")
+        self.allocate("task-write-grant")
+        self.manager.verify_permissions("task-write-grant", operation="write")
+        self.manager.dispatch(task_id="task-write-grant", prompt="寫入", operation="write")
+        self.assertEqual(len(self.host.send_calls), 1)
+
+    def test_legacy_global_permission_is_not_authorization(self):
+        self.identify("task-legacy-permission")
+        self.allocate("task-legacy-permission")
+        state_path = Path(self.tempdir.name) / "state.json"
+        data = json.loads(state_path.read_text(encoding="utf-8"))
+        session_id = data["tasks"]["task-legacy-permission"]["session_id"]
+        data["sessions"][session_id]["permission_status"] = "verified"
+        data["sessions"][session_id]["permission_mode"] = "legacy-global"
+        data["sessions"][session_id]["permission_evidence"] = "legacy"
+        state_path.write_text(json.dumps(data), encoding="utf-8")
+        restarted = SessionManager(self.host, state_path, default_model_id=MODEL_ID)
+        with self.assertRaises(PermissionDenied):
+            restarted.dispatch(task_id="task-legacy-permission", prompt="寫入", operation="write")
+        self.assertEqual(self.host.send_calls, [])
+
+    def test_bionic_archive_requires_archived_confirmation(self):
+        def caller(name, args):
+            if name == "session_control.set_session_archived":
+                return "ok"
+            if name == "introspection.read_session":
+                return "Status: Idle\n"
+            raise HostError("unexpected")
+        adapter = BionicToolAdapter(caller, capabilities=bionic_capabilities())
+        with self.assertRaises(HostError):
+            adapter.archive_session("project-live", "session-live")
 
 
 if __name__ == "__main__":

@@ -1,6 +1,6 @@
 # Public release privacy review / 公開資料隱私檢查
 
-Scope: this V0.3 experimental release only. No scanning of private host settings, real projects, accounts, model caches or raw transcripts. This review does not establish that any external host or future user runs are private.
+Scope: this V0.3.1 experimental release only. No scanning of private host settings, real projects, accounts, model caches or raw transcripts. This review does not establish that any external host or future user runs are private.
 
 ## Review and redaction
 

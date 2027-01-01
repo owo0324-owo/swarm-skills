@@ -101,6 +101,10 @@ class HostError(RuntimeError):
     """Host 呼叫失敗或回應無法稽核。"""
 
 
+class HostTimeoutError(HostError):
+    """Host 呼叫逾時，Session 或派遣結果不明。"""
+
+
 class CapabilityUnavailable(HostError):
     """Host 不支援或尚未證實某項能力。"""
 
@@ -124,13 +128,16 @@ class CommandToolCaller:
             raise ValueError("Host bridge command 不能為空。")
 
     def __call__(self, name: str, args: list[str]) -> str:
-        completed = subprocess.run(
-            [*self.command, name, *args],
-            capture_output=True,
-            text=True,
-            timeout=self.timeout_seconds,
-            check=False,
-        )
+        try:
+            completed = subprocess.run(
+                [*self.command, name, *args],
+                capture_output=True,
+                text=True,
+                timeout=self.timeout_seconds,
+                check=False,
+            )
+        except subprocess.TimeoutExpired as error:
+            raise HostTimeoutError(f"Host bridge timeout: {name}") from error
         if completed.returncode != 0:
             detail = completed.stderr.strip() or completed.stdout.strip()
             raise HostError(f"Host bridge failed ({completed.returncode}): {detail}")
@@ -258,8 +265,26 @@ class BionicToolAdapter:
     def archive_session(self, project_id: str, session_id: str) -> HostSession:
         if self.capabilities.session_archive is not CapabilityState.SUPPORTED:
             raise CapabilityUnavailable("Host 不支援 Session Archive。")
-        self.caller("session_control.set_session_archived", ["--project", project_id, "--session", session_id, "--archived", "true"])
-        return self.inspect_session(project_id, session_id)
+        output = self.caller("session_control.set_session_archived", ["--project", project_id, "--session", session_id, "--archived", "true"])
+        inspected = None
+        try:
+            inspected = self.inspect_session(project_id, session_id)
+        except HostError:
+            if not re.search(r"\bArchived\b", output, re.IGNORECASE):
+                raise
+        confirmed = bool(re.search(r"\bArchived\b", output, re.IGNORECASE)) or (
+            inspected is not None
+            and (inspected.archived or "archived" in inspected.status.lower())
+        )
+        if not confirmed:
+            raise HostError("Host 未回傳 Archived，禁止更新本地封存狀態。")
+        return HostSession(
+            project_id=project_id,
+            session_id=session_id,
+            title="",
+            status="Archived",
+            archived=True,
+        )
 
     def set_session_model(self, project_id: str, session_id: str, model_id: str) -> HostSession:
         if self.capabilities.model_selection is not CapabilityState.SUPPORTED:
