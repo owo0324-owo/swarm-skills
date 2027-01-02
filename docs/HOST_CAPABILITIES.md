@@ -10,7 +10,7 @@
 | Permission Inspection | unknown | read_session 回讀 Status、Model、Reasoning，但沒有實際權限證據欄位。 |
 | Task Dispatch | supported（本次觀察） | send_prompt 成功送出同 Task 延續提示，原 Session ID 不變。 |
 | Session Status Inspection | supported（本次觀察） | read_session 與 list_sessions 回報 Running、Idle 與 Archived。 |
-| Session Cancellation | supported（介面存在，本次未執行取消測試） | 不將介面存在視為完整行為驗證。 |
+| Session Cancellation | unknown（實機結果不完整） | 對 Idle 測試 Session 呼叫 interrupt 回傳 Interrupted，但回讀仍為 Idle；不將呼叫成功視為取消已確認。 |
 | Session Archive | supported（本次觀察） | 封存成功，並從 archived 清單回讀。 |
 | Concurrent Execution | supported（本次觀察） | 兩個不同 Task 的 Session 同時顯示 Running；不推論所有模型或負載都能並行。 |
 | Model Listing | supported（本次觀察） | models.list 回傳本地 NemoChonk 精確 Model ID；models.get_info 成功回應，Runtime 才標為 available。 |

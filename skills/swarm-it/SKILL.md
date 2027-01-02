@@ -9,7 +9,7 @@ disable-model-invocation: true
 
 # swarm-it
 
-**Skill 版本：1.3.3｜公開套件：v0.3.3-experimental**
+**Skill 版本：1.3.4｜公開套件：v0.3.4-experimental**
 
 ## 1. 授權與需求
 
@@ -58,6 +58,8 @@ disable-model-invocation: true
 - 若 Host 支援原生權限設定，只有在使用者明確授權且能力已驗證時才配置；可在 Session 建立後、派遣前配置並查證。
 - 若 Host 不支援建立前權限設定，允許建立 Session 後再驗證。缺少必要權限時，提供 Host UI 人工授權流程，不偽造權限證據或繞過安全機制。
 - 權限授予必須按 operation 綁定，讀取授權不能用於 write 或 git_push；舊的全域 verified 紀錄不作為授權證據。
+- 每個 Session／operation 都有 permission generation（權限版本序號）。每次重新查詢會遞增 generation 並清除該 operation 的舊授予；只有最新 generation 的 Host 結果能原子性寫入狀態，過期結果不得覆寫較新的拒絕或允許。
+- 權限授予同時綁定 generation；版本不符或舊格式授予不得用於受限操作。
 - 權限重新查詢 unavailable、失敗或回傳 unknown 時清除舊授予，不能沿用舊授權。
 - 權限不足只阻擋需要該權限的操作；非受限工作可繼續。預檢失敗或回應不明時停止該流程，不進入無限重試。
 

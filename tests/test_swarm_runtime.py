@@ -498,6 +498,65 @@ class SessionLifecycleTests(unittest.TestCase):
             self.manager.dispatch(task_id="task-requery-failure", prompt="寫入", operation="write")
         self.assertEqual(self.host.send_calls, [])
 
+    def test_permission_generation_rejects_stale_allow_after_newer_denial(self):
+        self.identify("task-permission-generation")
+        self.allocate("task-permission-generation")
+        first_started = threading.Event()
+        release_first = threading.Event()
+        call_lock = threading.Lock()
+        call_count = 0
+
+        def inspect_permissions(project_id, session_id, operation):
+            nonlocal call_count
+            with call_lock:
+                call_count += 1
+                current_call = call_count
+            if current_call == 1:
+                first_started.set()
+                if not release_first.wait(timeout=5):
+                    raise HostError("競態測試逾時")
+                return PermissionInspection(
+                    operation=operation,
+                    allowed=True,
+                    mode="old-allow",
+                    evidence="舊允許結果",
+                )
+            release_first.set()
+            return PermissionInspection(
+                operation=operation,
+                allowed=False,
+                mode="new-deny",
+                evidence="新拒絕結果",
+            )
+
+        self.host.inspect_permissions = inspect_permissions
+
+        def verify():
+            try:
+                self.manager.verify_permissions("task-permission-generation", operation="write")
+            except Exception:
+                # 舊結果被拒絕時，最終狀態仍必須保留最新拒絕。
+                pass
+
+        first = threading.Thread(target=verify)
+        second = threading.Thread(target=verify)
+        first.start()
+        self.assertTrue(first_started.wait(timeout=5))
+        second.start()
+        second.join(timeout=5)
+        self.assertFalse(second.is_alive())
+        release_first.set()
+        first.join(timeout=5)
+        self.assertFalse(first.is_alive())
+        session = self.manager.get_session("task-permission-generation")
+        self.assertEqual(session.state, "permission_denied")
+        self.assertEqual(session.permission_generations["write"], 2)
+        self.assertEqual(session.permission_grants["write"]["generation"], 2)
+        self.assertFalse(session.permission_grants["write"]["allowed"])
+        with self.assertRaises(PermissionDenied):
+            self.manager.dispatch("task-permission-generation", "寫入", "write")
+        self.assertEqual(self.host.send_calls, [])
+
     def test_not_archived_is_not_confirmed_archived(self):
         self.identify("task-not-archived")
         self.allocate("task-not-archived")

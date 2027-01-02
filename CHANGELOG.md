@@ -1,5 +1,13 @@
 # Changelog
 
+## v0.3.4-experimental / swarm-it Skill 1.3.4 — 2027-01-02
+
+- 每個 Session／operation 新增 permission generation（權限版本序號），並將 generation 綁定至權限授予。
+- Host 查詢結果回傳時以原子交易檢查 generation；過期結果不得覆寫較新的拒絕或允許，受限操作保持 fail-closed。
+- 新增延遲回傳舊允許與較新拒絕的雙線程 regression test；修正前重現 `permission_verified` 覆寫 `permission_denied`，修正後 55 項 Runtime 測試全部通過。
+- 實機權限設定／查詢 API 仍未提供可稽核證據，不將離線競態測試視為實機權限驗證。
+- 已透過官方 skill.install 安裝 v0.3.4-experimental，並從安裝路徑執行 allocate、權限查詢與派遣 Smoke Test；安裝後檔案 hash 與候選版一致。
+
 ## v0.3.3-experimental / swarm-it Skill 1.3.3 — 2027-01-02
 
 - 修正 Session Creation 實際附帶 prompt 的問題：分配階段現在不送出 prompt，權限查證前不執行初始化任務。

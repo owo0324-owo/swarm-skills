@@ -1,6 +1,6 @@
 # Worker permission lifecycle / 工作 Session 權限生命週期
 
-**v0.3.3-experimental**：權限預檢不再要求先取得受限操作證據才能建立 Session；建立階段不送出 prompt。核心原則是 **Fail-closed on restricted operations, not on session creation.**
+**v0.3.4-experimental**：權限預檢不再要求先取得受限操作證據才能建立 Session；建立階段不送出 prompt。核心原則是 **Fail-closed on restricted operations, not on session creation.**
 
 ## 生命週期
 
@@ -11,6 +11,10 @@
 5. 建立後執行 Permission Inspection（權限查詢）；若能力 unavailable，標為 unknown，並同步更新 Task 與 Session 的權限狀態。
 6. 只有適用操作通過權限檢查才 Task Dispatch（任務派遣）。
 7. 獨立驗收後才 Session Archive（封存）。
+
+## Permission generation（權限版本序號）
+
+每個 Session／operation 保存獨立的 generation。重新查詢時先遞增 generation 並清除該 operation 的舊授予；Host 結果回傳後，只有目前 generation 能原子性寫入狀態。延遲回傳的舊結果會被拒絕，不能覆寫較新的拒絕或允許，也不能沿用舊授權。
 
 ## 受限操作
 

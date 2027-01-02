@@ -257,6 +257,10 @@ class SessionManager:
             raise PermissionDenied(f"未知 operation：{operation}，必須 fail-closed。")
 
     @staticmethod
+    def _current_permission_generation(record: dict, operation: str) -> int:
+        return int((record.get("permission_generations") or {}).get(operation, 0))
+
+    @staticmethod
     def _check_operation_permission(record: dict, operation: str) -> None:
         SessionManager._validate_operation(operation)
         grant = (record.get("permission_grants") or {}).get(operation)
@@ -271,6 +275,8 @@ class SessionManager:
             }
             if any(grant.get(key) != value for key, value in expected.items()):
                 raise PermissionDenied("權限授予與 Session 身分或操作不符。")
+            if grant.get("generation") != SessionManager._current_permission_generation(record, operation):
+                raise PermissionDenied("權限授予版本過期，禁止使用舊授權。")
             allowed = grant.get("allowed")
             evidence = grant.get("evidence", "")
         if allowed is False:
@@ -278,19 +284,34 @@ class SessionManager:
         if operation in _RESTRICTED_OPERATIONS and (allowed is not True or not evidence.strip()):
             raise PermissionDenied("受限操作缺少該操作的 Host 權限證據。")
 
-    def _invalidate_permission_grants(self, task_id: str, session_id: str) -> None:
+    def _begin_permission_verification(
+        self,
+        task_id: str,
+        session_id: str,
+        operation: str,
+        clear_all_grants: bool = False,
+    ) -> int:
         with self.store.transaction() as data:
             record = data["sessions"][session_id]
-            if record.get("state") in {"archived", "archiving", "dispatching", "running", "verifying", "cancelling"}:
-                return
-            record["permission_grants"] = {}
+            task = data["tasks"][task_id]
+            self._validate_identity(data, task, record)
+            if record.get("state") not in _PERMISSION_STATES:
+                raise StaleSessionError("權限查證前 Session狀態已改變。")
+            generations = dict(record.get("permission_generations") or {})
+            generation = int(generations.get(operation, 0)) + 1
+            generations[operation] = generation
+            record["permission_generations"] = generations
+            grants = {} if clear_all_grants else dict(record.get("permission_grants") or {})
+            if not clear_all_grants:
+                grants.pop(operation, None)
+            record["permission_grants"] = grants
             record["state"] = "permission_unknown"
             record["updated_at"] = utc_now()
-            task = data["tasks"][task_id]
             task["state"] = "permission_unknown"
             task["updated_at"] = utc_now()
             data["sessions"][session_id] = record
             data["tasks"][task_id] = task
+            return generation
 
     def _mark_session_archived(self, data: dict, session_id: str) -> None:
         session = data["sessions"].get(session_id)
@@ -462,53 +483,37 @@ class SessionManager:
         if session.state not in _PERMISSION_STATES:
             raise StaleSessionError("Session 執行中、驗收中或狀態不明，禁止重新查證權限。")
         self._validate_operation(operation)
-        with self.store.transaction() as data:
-            record = data["sessions"][session.session_id]
-            task = data["tasks"][task_id]
-            self._validate_identity(data, task, record)
-            if record.get("state") not in _PERMISSION_STATES:
-                raise StaleSessionError("權限查證前 Session狀態已改變。")
-            grants = dict(record.get("permission_grants") or {})
-            grants.pop(operation, None)
-            record["permission_grants"] = grants
-            record["state"] = "permission_unknown"
-            record["updated_at"] = utc_now()
-            task["state"] = "permission_unknown"
-            task["updated_at"] = utc_now()
-            data["sessions"][session.session_id] = record
-            data["tasks"][task_id] = task
+        generation = self._begin_permission_verification(task_id, session.session_id, operation)
         inspection = None
+        inspection_error = None
         if self.host.capabilities.permission_inspection is CapabilityState.SUPPORTED:
             try:
                 inspection = self.host.inspect_permissions(session.project_id, session.session_id, operation)
             except CapabilityUnavailable:
-                self._invalidate_permission_grants(task_id, session.session_id)
-                inspection = None
+                pass
             except HostError as error:
-                self._invalidate_permission_grants(task_id, session.session_id)
-                raise PermissionDenied(f"權限查證失敗，受限操作保持 fail-closed：{error}") from error
-        else:
-            self._invalidate_permission_grants(task_id, session.session_id)
-        if inspection is None or inspection.allowed is None:
-            self._invalidate_permission_grants(task_id, session.session_id)
-        if inspection is not None and inspection.operation != operation:
-            self._invalidate_permission_grants(task_id, session.session_id)
-            inspection = None
+                inspection_error = error
+
+        if inspection_error is not None:
+            allowed = None
+            mode = None
+            evidence = f"權限查證失敗，受限操作保持 fail-closed：{inspection_error}"
+        elif inspection is not None and inspection.operation != operation:
+            allowed = None
+            mode = None
             evidence = "Host 回傳的操作與請求不一致，權限保持 unknown。"
-            mode = None
+        elif inspection is None or inspection.allowed is None:
             allowed = None
-        elif inspection is None:
+            mode = None
             evidence = "Host 未提供 Permission Inspection；僅允許非受限操作。"
-            mode = None
-            allowed = None
         else:
             allowed = inspection.allowed
             mode = inspection.mode
             evidence = inspection.evidence
             if allowed is True and not evidence.strip():
-                self._invalidate_permission_grants(task_id, session.session_id)
                 allowed = None
                 evidence = "Host 未提供可稽核的權限證據。"
+
         grant = PermissionGrant(
             operation=operation,
             allowed=allowed,
@@ -518,18 +523,24 @@ class SessionManager:
             session_id=session.session_id,
             workspace_id=session.workspace_id,
             verified_at=utc_now(),
+            generation=generation,
         )
         with self.store.transaction() as data:
             record = data["sessions"][session.session_id]
             task = data["tasks"][task_id]
             self._validate_identity(data, task, record)
+            if self._current_permission_generation(record, operation) != generation:
+                raise PermissionDenied("過期的權限查詢結果已被較新的 generation（版本序號）取代，禁止覆寫最新結果。")
             if record.get("state") not in {"permission_unknown", "permission_verified", "permission_denied"}:
                 raise StaleSessionError("權限查證期間 Session狀態已改變，禁止覆寫執行或封存狀態。")
             record.pop("permission_status", None)
             record.pop("permission_mode", None)
             record.pop("permission_evidence", None)
             grants = dict(record.get("permission_grants", {}))
-            grants[operation] = asdict(grant)
+            if inspection_error is None:
+                grants[operation] = asdict(grant)
+            else:
+                grants.pop(operation, None)
             record["permission_grants"] = grants
             next_state = "permission_verified" if allowed is True else "permission_denied" if allowed is False else "permission_unknown"
             record["state"] = next_state
@@ -538,26 +549,22 @@ class SessionManager:
             task["updated_at"] = utc_now()
             data["sessions"][session.session_id] = record
             data["tasks"][task_id] = task
-            return SessionRecord.from_dict(record)
+            result = SessionRecord.from_dict(record)
+        if inspection_error is not None:
+            raise PermissionDenied(f"權限查證失敗，受限操作保持 fail-closed：{inspection_error}") from inspection_error
+        return result
 
     def configure_permissions(self, task_id: str, operation: str, mode: str) -> SessionRecord:
         session = self._session(task_id)
         if session is None or session.state not in _PERMISSION_STATES:
             raise StaleSessionError("Session 不存在或目前狀態禁止配置權限。")
         self._validate_operation(operation)
-        with self.store.transaction() as data:
-            record = data["sessions"][session.session_id]
-            task = data["tasks"][task_id]
-            self._validate_identity(data, task, record)
-            if record.get("state") not in _PERMISSION_STATES:
-                raise StaleSessionError("權限配置前 Session狀態已改變。")
-            record["permission_grants"] = {}
-            record["state"] = "permission_unknown"
-            record["updated_at"] = utc_now()
-            task["state"] = "permission_unknown"
-            task["updated_at"] = utc_now()
-            data["sessions"][session.session_id] = record
-            data["tasks"][task_id] = task
+        self._begin_permission_verification(
+            task_id,
+            session.session_id,
+            operation,
+            clear_all_grants=True,
+        )
         try:
             self.host.configure_permissions(session.project_id, session.session_id, operation, mode)
         except CapabilityUnavailable as error:

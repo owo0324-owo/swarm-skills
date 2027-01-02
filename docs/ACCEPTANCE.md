@@ -16,12 +16,12 @@
 | T10 | 既有功能 Regression Test | PASS（離線） | 原 benchmark evaluator self-tests 與 release 檢查另行執行；結果見最終報告。 |
 | T11 | 防止 Duplicate Dispatch | PASS（離線） | 執行中與 dispatch_unknown 重複派遣都被拒，Host send 次數維持 1；實機重複派遣 NOT_RUN。 |
 | T12 | 防止 Stale Session Reuse | PASS（離線） | 封存 Session 不重用；Host 已封存或狀態不明時拒絕自動重用。 |
-| T13 | 防止 Race Condition | PASS（離線） | 同 Task 並行分配只有一個建立勝出；原子狀態與 reservation 測試通過。 |
+| T13 | 防止 Race Condition | PASS（離線） | 同 Task 並行分配只有一個建立勝出；permission generation 雙線程競態測試確認舊允許不得覆寫新拒絕。 |
 | T14 | Worker 資源不足時正確排隊 | PASS（離線） | 容量不足進入 queued，不建立額外 Session；未知並行能力降為串行。 |
 | T15 | Session Archive 與狀態一致性 | PASS（離線＋實機） | 只有 result_verified 且 Host 明確回傳 Archived 才更新本地狀態；實機 archived 清單回讀一致。 |
 | T16 | Task、Session、Worker Identity 正確綁定 | PASS（離線） | 四種 ID 的唯一性與 Task 綁定測試通過；實機只觀察 Host ID，不宣稱完整 Runtime 連線驗證。 |
-| T17 | Bionic Host 實際整合測試 | PARTIAL（實機限定範圍） | 直接原生 create、model、read、send、wait、archive 與並行觀察有證據；CLI bridge 端到端、權限 API 與取消測試未完成。 |
-| T18 | 正式安裝版本 Smoke Test | NOT_RUN（v0.3.3） | 舊 v0.3.2 安裝 Smoke 有紀錄，但新版尚未安裝及執行；不能沿用舊版結果標為 PASS。 |
+| T17 | Bionic Host 實際整合測試 | PARTIAL（實機限定範圍） | 直接原生 create、model、read、send、wait、archive 有證據；Idle Session 的 interrupt 回傳 Interrupted 但回讀仍 Idle，取消未完整驗證；CLI bridge 端到端與權限 API 未完成。 |
+| T18 | 正式安裝版本 Smoke Test | PASS（安裝後限定 Smoke） | 官方 skill.install 成功；安裝路徑的 SKILL.md／manager.py hash 與候選版一致，並實際執行 allocate → verify_permissions(write) → dispatch(write)，send 次數為 1。此為安裝後邏輯 Smoke，不代表實機權限 PASS。 |
 
 ## v0.3.1 fail-safe 回歸
 
@@ -40,6 +40,12 @@
 - 新增回歸測試在修正前已重現失敗：無 prompt 建立、unknown 派遣回應、身分不一致重用、dispatching 期間等待／驗收、封存期間重送、CLI Worktree 分配、能力硬編碼、權限狀態覆寫、封存取消與顯式雲端授權。
 - 修正後同組測試全部通過；這些是離線可執行證據，不替代實機 Host 整合。
 - 實機無 prompt Session 建立回讀為 Idle 且沒有訊息，封存後可從 archived 清單回讀；不包含 Session ID 或 transcript。
+
+## v0.3.4 permission generation 競態回歸
+
+- 55 項 Runtime 測試通過；歷史 benchmark 測試另行執行，不與本版實機權限驗證混同。
+- 雙線程測試先讓舊查詢延遲回傳 `allowed=true`，再讓較新查詢回傳 `allowed=false`。修正前實測最終狀態為 `permission_verified`，修正後維持 `permission_denied`，generation 為 2，且寫入派遣被拒。
+- 這是離線可執行證據；目前 Host 沒有可稽核的 Permission Inspection 回應，不能標為實機權限 PASS。
 
 ## 實機證據保存與隱私
 

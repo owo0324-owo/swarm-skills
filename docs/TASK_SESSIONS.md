@@ -35,6 +35,7 @@
 - 等待結果 unknown 不得視為 completed，並轉為 dispatch_unknown；等待與驗收不得在 `dispatching` 期間覆寫狀態。
 - Result Verification 進入 `verifying`，Session Archive 進入 `archiving`，Session Cancellation 進入 `cancelling`；這些中間狀態禁止派遣或等待插隊，並在失敗或不明回應時恢復可稽核狀態或 fail-closed。
 - 權限授予按 operation 保存，讀取授權不能用於 write 或 git_push；舊全域 verified 紀錄不作為授權證據。
+- 每個 Session／operation 保存 permission generation（權限版本序號）與對應授予版本；只有最新 generation 的結果能寫入狀態，過期結果不得覆寫較新結果。
 - 權限重新查詢 unavailable、失敗或 unknown 時清除舊授予；Task 與 Session 的權限狀態同步更新，執行中不得重新查證並覆寫狀態。
 - `Not archived` 不得被子字串誤判為 Archived。
 - 佇列任務保存原 WorkspaceRecord 與 write_scope，重新分配時復原原 Worktree。

@@ -79,6 +79,7 @@ class SessionRecord:
     archived: bool = False
     dispatch_count: int = 0
     permission_grants: dict[str, dict] = field(default_factory=dict)
+    permission_generations: dict[str, int] = field(default_factory=dict)
     host_status: str = "unknown"
     created_at: str = ""
     updated_at: str = ""
@@ -123,6 +124,7 @@ class PermissionGrant:
     session_id: str
     workspace_id: str
     verified_at: str
+    generation: int = 0
 
     @classmethod
     def from_dict(cls, data: dict) -> "PermissionGrant":

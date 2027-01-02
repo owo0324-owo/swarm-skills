@@ -1,11 +1,11 @@
 # Publication checklist / 發布前確認清單
 
-正式 Repository：`https://github.com/owo0324-owo/swarm-skills`。建議版本：`v0.3.3-experimental`。
+正式 Repository：`https://github.com/owo0324-owo/swarm-skills`。建議版本：`v0.3.4-experimental`。
 
 1. 確認 Repository、Remote URL、Branch、Tag、Release 與工作區狀態；保留無關的使用者修改。
 2. 備份目前正式版本，建立獨立修正 Branch；不要建立新 Repository、改寫歷史或 Force Push。
 3. 完成程式修改與離線測試，再更新 SKILL.md、README、CHANGELOG、VERSION、release-manifest 與技術文件。
-4. 依實際變更程度更新 Semantic Version；本次為 fail-safe 錯誤修正與 CLI 契約補強，使用 `0.3.3-experimental`。
+4. 依實際變更程度更新 Semantic Version；本次為權限 generation 競態修正與 CLI 契約補強，使用 `0.3.4-experimental`。
 5. 建立清楚說明的 Commit，Push 至現有 Repository，建立 Pull Request。
 6. 執行 Code Review、GitHub Actions CI 與既有 Regression Test；修正所有阻擋合併的問題。
 7. 依 Repository 保護規則合併；建立對應 Version Tag 與 GitHub Release。
