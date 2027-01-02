@@ -16,13 +16,16 @@ import sys
 
 from .host import BionicToolAdapter, CapabilityUnavailable, CommandToolCaller, HostSession
 from .manager import ResultVerificationError, SessionManager
+from .workspace import GitWorktreeAllocator
 
 
 def _adapter() -> BionicToolAdapter:
     command = os.environ.get("SWARM_BIONIC_TOOL_COMMAND", "").strip()
     if not command:
         raise CapabilityUnavailable("請設定 SWARM_BIONIC_TOOL_COMMAND 為已驗證的 Host bridge；目前不自動假設命令存在。")
-    return BionicToolAdapter(CommandToolCaller(command))
+    adapter = BionicToolAdapter(CommandToolCaller(command))
+    adapter.detect_capabilities("self")
+    return adapter
 
 
 def _json(value) -> str:
@@ -82,6 +85,7 @@ def _manager(args) -> SessionManager:
         Path(args.state),
         max_workers=args.max_workers,
         default_model_id=args.model,
+        allow_cloud=bool(args.model),
     )
 
 
@@ -99,7 +103,10 @@ def main(argv: list[str] | None = None) -> int:
     allocate.add_argument("--task-id", required=True)
     allocate.add_argument("--contract", required=True)
     allocate.add_argument("--project", default="self")
-    allocate.add_argument("--initialization-prompt", default="只建立 Session，不要執行任務或修改檔案。")
+    allocate.add_argument("--repository", default="")
+    allocate.add_argument("--write-scope", action="store_true")
+    allocate.add_argument("--initialization-prompt", default=None, help="建立並查證後，以 read_only 送出的選用提示")
+    allocate_queued = subparsers.add_parser("allocate-queued")
     dispatch = subparsers.add_parser("dispatch")
     dispatch.add_argument("--task-id", required=True)
     dispatch.add_argument("--prompt", required=True)
@@ -114,6 +121,8 @@ def main(argv: list[str] | None = None) -> int:
     verify.add_argument("--expected-sha256")
     archive = subparsers.add_parser("archive")
     archive.add_argument("--task-id", required=True)
+    cancel = subparsers.add_parser("cancel")
+    cancel.add_argument("--task-id", required=True)
     status = subparsers.add_parser("status")
     status.add_argument("--task-id", required=True)
     args = parser.parse_args(argv)
@@ -124,10 +133,24 @@ def main(argv: list[str] | None = None) -> int:
             print(_json([asdict(model) for model in _adapter().list_models()]))
         elif args.command == "allocate":
             manager = _manager(args)
-            manager.identify_task(args.task_id, args.contract, args.project)
-            manager.allocate_session(args.task_id, args.initialization_prompt)
+            manager.identify_task(args.task_id, args.contract, args.project, args.repository or "")
+            workspace = None
+            if args.write_scope:
+                if not args.repository:
+                    raise ValueError("--write-scope 必須搭配 --repository")
+                existing = manager.get_task(args.task_id)
+                if existing.workspace_id:
+                    workspace = manager.get_workspace(args.task_id)
+                else:
+                    workspace = GitWorktreeAllocator(Path(args.repository)).create(args.task_id)
+            manager.allocate_session(args.task_id, workspace=workspace, write_scope=args.write_scope)
             manager.verify_permissions(args.task_id, "read_only")
+            if args.initialization_prompt:
+                manager.dispatch(args.task_id, args.initialization_prompt, "read_only")
             print(_json({"task": asdict(manager.get_task(args.task_id)), "session": asdict(manager.get_session(args.task_id))}))
+        elif args.command == "allocate-queued":
+            manager = _manager(args)
+            print(_json([asdict(task) for task in manager.allocate_queued()]))
         elif args.command == "dispatch":
             manager = _manager(args)
             print(_json(asdict(manager.dispatch(args.task_id, args.prompt, args.operation))))
@@ -147,6 +170,9 @@ def main(argv: list[str] | None = None) -> int:
         elif args.command == "archive":
             manager = _manager(args)
             print(_json(asdict(manager.archive(args.task_id))))
+        elif args.command == "cancel":
+            manager = _manager(args)
+            print(_json(asdict(manager.cancel(args.task_id))))
         elif args.command == "status":
             manager = _manager(args)
             print(_json({"task": asdict(manager.get_task(args.task_id)), "session": asdict(manager.get_session(args.task_id))}))

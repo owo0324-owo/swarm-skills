@@ -1,5 +1,16 @@
 # Changelog
 
+## v0.3.3-experimental / swarm-it Skill 1.3.3 — 2027-01-02
+
+- 修正 Session Creation 實際附帶 prompt 的問題：分配階段現在不送出 prompt，權限查證前不執行初始化任務。
+- 派遣回應必須確認 Session 身分與可辨識狀態；unknown 或身分不符進入 `dispatch_unknown`，不再誤標為 `running`。
+- 重用與派遣前驗證 Task、Session、Worker、Workspace 身分；權限狀態同步更新 Task 與 Session。
+- 新增 `verifying`、`archiving`、`cancelling` 中間狀態，防止驗收、封存、取消與派遣競態覆寫結果。
+- Host 能力預設為 `unknown`，僅以唯讀探測與實際回應升級；模型可用性改由 `models.get_info` 查證。
+- CLI 新增 `allocate --repository ... --write-scope`、`allocate-queued`、`cancel`，並在寫入操作缺少 Worktree 時 fail-closed。
+- 使用者可明確授權其他模型；預設仍不得自動切換付費雲端模型。
+- Runtime 回歸測試總數為 54 項；實機無 prompt Session 建立與封存回讀已驗證，權限設定／查詢仍為 `PARTIAL_NATIVE`。
+
 ## v0.3.2-experimental / swarm-it Skill 1.3.2 — 2027-01-02
 
 - 未知 operation、Host unknown 與狀態查詢 unavailable 全部 fail-closed，不得重用或派遣。

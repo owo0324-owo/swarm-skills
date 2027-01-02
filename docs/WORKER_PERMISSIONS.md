@@ -1,6 +1,6 @@
 # Worker permission lifecycle / 工作 Session 權限生命週期
 
-**v0.3.0-experimental**：權限預檢不再要求先取得受限操作證據才能建立 Session。核心原則是 **Fail-closed on restricted operations, not on session creation.**
+**v0.3.3-experimental**：權限預檢不再要求先取得受限操作證據才能建立 Session；建立階段不送出 prompt。核心原則是 **Fail-closed on restricted operations, not on session creation.**
 
 ## 生命週期
 
@@ -8,7 +8,7 @@
 2. 從 Host 模型清單取得精確 Model ID。
 3. 分配唯一 Task ID 與獨立 Session／Worker／Workspace。
 4. 建立尚未派工的 Worker Session。
-5. 建立後執行 Permission Inspection（權限查詢）；若能力 unavailable，標為 unknown。
+5. 建立後執行 Permission Inspection（權限查詢）；若能力 unavailable，標為 unknown，並同步更新 Task 與 Session 的權限狀態。
 6. 只有適用操作通過權限檢查才 Task Dispatch（任務派遣）。
 7. 獨立驗收後才 Session Archive（封存）。
 
@@ -29,7 +29,7 @@ write、shell、network、delete、git_commit、git_push 等受限操作必須�
 
 ## 能力降級
 
-- Permission Configuration／Inspection unknown：Session 建立與非受限工作可繼續，受限操作 fail-closed。
+- Permission Configuration／Inspection unknown：Session 建立與非受限工作可繼續，受限操作 fail-closed；執行中、驗收中或封存中不得重新查證並覆寫生命週期狀態。
 - Concurrent Execution unknown：自動串行，資源不足進入佇列。
 - Session Status Inspection unavailable：禁止自動重用 Session。
 - Host bridge unavailable：CLI 回報明確錯誤，不假設命令存在。

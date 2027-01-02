@@ -37,19 +37,8 @@ class HostCapabilities:
 
 
 def bionic_capabilities() -> HostCapabilities:
-    """依已查證的 Bionic 原生介面設定；權限與並行能力保持 unknown。"""
-    return HostCapabilities(
-        session_creation=CapabilityState.SUPPORTED,
-        model_selection=CapabilityState.SUPPORTED,
-        permission_configuration=CapabilityState.UNKNOWN,
-        permission_inspection=CapabilityState.UNKNOWN,
-        task_dispatch=CapabilityState.SUPPORTED,
-        session_status_inspection=CapabilityState.SUPPORTED,
-        session_cancellation=CapabilityState.SUPPORTED,
-        session_archive=CapabilityState.SUPPORTED,
-        concurrent_execution=CapabilityState.UNKNOWN,
-        model_listing=CapabilityState.SUPPORTED,
-    )
+    """所有能力預設 unknown；只有實際探測或成功回應才升級。"""
+    return HostCapabilities()
 
 
 @dataclass(frozen=True)
@@ -111,7 +100,7 @@ class HostAdapter(Protocol):
     capabilities: HostCapabilities
 
     def list_models(self) -> list[ModelInfo]: ...
-    def create_session(self, project_id: str, title: str, prompt: str, model_id: str | None = None) -> HostSession: ...
+    def create_session(self, project_id: str, title: str, prompt: str | None = None, model_id: str | None = None) -> HostSession: ...
     def inspect_session(self, project_id: str, session_id: str) -> HostSession: ...
     def inspect_permissions(self, project_id: str, session_id: str, operation: str) -> PermissionInspection: ...
     def configure_permissions(self, project_id: str, session_id: str, operation: str, mode: str) -> None: ...
@@ -206,8 +195,11 @@ class BionicToolAdapter:
             try:
                 self.caller("introspection.list_sessions", ["--project", project_id, "--limit", "1", "--page", "1"])
                 detected = replace(detected, session_status_inspection=CapabilityState.SUPPORTED)
+            except CapabilityUnavailable:
+                detected = replace(detected, session_status_inspection=CapabilityState.UNSUPPORTED)
             except HostError:
                 detected = replace(detected, session_status_inspection=CapabilityState.UNKNOWN)
+        self.capabilities = detected
         return detected
 
     def list_models(self) -> list[ModelInfo]:
@@ -222,13 +214,20 @@ class BionicToolAdapter:
             if not re.match(r"^(local|cloud):", model_id):
                 continue
             name = lines[index + 1].removeprefix("Name: ").strip() if index + 1 < len(lines) else model_id
-            models.append(ModelInfo(model_id=model_id, name=name, local=model_id.startswith("local:"), available=True))
+            try:
+                info = self.caller("models.get_info", ["--model", model_id])
+                available = bool(info.strip())
+            except HostError:
+                available = False
+            models.append(ModelInfo(model_id=model_id, name=name, local=model_id.startswith("local:"), available=available))
         return models
 
-    def create_session(self, project_id: str, title: str, prompt: str, model_id: str | None = None) -> HostSession:
+    def create_session(self, project_id: str, title: str, prompt: str | None = None, model_id: str | None = None) -> HostSession:
         if self.capabilities.session_creation is CapabilityState.UNSUPPORTED:
             raise CapabilityUnavailable("Host 不支援 Session Creation。")
-        args = ["--project", project_id, "--title", title, "--prompt", prompt]
+        args = ["--project", project_id, "--title", title]
+        if prompt:
+            args.extend(["--prompt", prompt])
         if model_id is not None:
             if self.capabilities.model_selection is CapabilityState.UNSUPPORTED:
                 raise CapabilityUnavailable("Host 不支援 Model Selection。")
@@ -282,13 +281,13 @@ class BionicToolAdapter:
         return self.inspect_session(project_id, session_id)
 
     def cancel_session(self, project_id: str, session_id: str) -> HostSession:
-        if self.capabilities.session_cancellation is not CapabilityState.SUPPORTED:
+        if self.capabilities.session_cancellation is CapabilityState.UNSUPPORTED:
             raise CapabilityUnavailable("Host 不支援 Session Cancellation。")
         self.caller("session_control.interrupt_session", ["--project", project_id, "--session", session_id])
         return self.inspect_session(project_id, session_id)
 
     def archive_session(self, project_id: str, session_id: str) -> HostSession:
-        if self.capabilities.session_archive is not CapabilityState.SUPPORTED:
+        if self.capabilities.session_archive is CapabilityState.UNSUPPORTED:
             raise CapabilityUnavailable("Host 不支援 Session Archive。")
         output = self.caller("session_control.set_session_archived", ["--project", project_id, "--session", session_id, "--archived", "true"])
         inspected = None
@@ -316,7 +315,7 @@ class BionicToolAdapter:
         )
 
     def set_session_model(self, project_id: str, session_id: str, model_id: str) -> HostSession:
-        if self.capabilities.model_selection is not CapabilityState.SUPPORTED:
+        if self.capabilities.model_selection is CapabilityState.UNSUPPORTED:
             raise CapabilityUnavailable("Host 不支援 Model Selection。")
         self.caller("session_control.set_session_model", ["--project", project_id, "--session", session_id, "--model", model_id])
         return self.inspect_session(project_id, session_id)

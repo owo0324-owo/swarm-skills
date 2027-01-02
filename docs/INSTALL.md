@@ -1,6 +1,6 @@
 # Install and use / 安裝及使用
 
-## Bionic 實驗版 v0.3.2
+## Bionic 實驗版 v0.3.3
 
 先讀 [安全警告](../SAFETY.md)。不要因選用 Skill 就授權修改生產或私人資料；先使用隔離測試專案，並獨立審查實際行為。
 
@@ -22,9 +22,19 @@ PYTHONPATH=skills/swarm-it/scripts python3 -m swarm_runtime.cli capabilities --p
 
 CLI `verify` 必須提供獨立 `verifier-command`；command 必須在交付結果通過時才回傳 0。可選的 `result-file` 與 `expected-sha256` 只做 artefact 完整性檢查，Idle 不單獨構成語意驗收。
 
+寫入任務可使用獨立 Worktree：
+
+```sh
+PYTHONPATH=skills/swarm-it/scripts python3 -m swarm_runtime.cli allocate \
+  --task-id task-write --contract '隔離寫入' --repository /path/to/repo --write-scope
+PYTHONPATH=skills/swarm-it/scripts python3 -m swarm_runtime.cli allocate-queued
+```
+
+`allocate` 不會在建立階段送出 prompt；若明確提供 `--initialization-prompt`，會在建立並完成 read_only 權限查證後才派遣。`cancel` 也會確認 Host 回應，封存 Session 不得被取消復活。
+
 ## 權限與模型
 
-- 模型預檢從 Host 實際清單取得精確 Model ID；預設只選唯一的本地 NemoChonk Nano 95B-A7B，使用者可明確指定其他可用模型。
+- 模型預檢從 Host 實際清單取得精確 Model ID，並以 `models.get_info` 確認可用性；預設只選唯一的本地 NemoChonk Nano 95B-A7B，使用者可明確指定其他可用模型，CLI `--model` 代表明確授權。
 - 未經授權不得自動切換付費雲端模型。
 - 若 Host 提供原生權限設定／查詢，只有在使用者授權且能力驗證後才使用；否則 Session 建立與非受限工作可繼續，受限操作 fail-closed。
 - 人工授權時，使用者必須在正確 Project 的 Host UI 選擇模式與模型，並提供可稽核的原生回讀證據；Runtime 不代為修改全域設定。

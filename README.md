@@ -2,18 +2,20 @@
 
 Bionic 原生 Agent 的唯讀探索與有授權的工作子代理工作流程。本版新增可執行的 Session lifecycle Runtime，不再只依賴 Skill 文字規則。
 
-**實驗版：v0.3.2-experimental｜swarm-it 本機 Skill 1.3.2｜swarm-explore 維持歷史 1.2** · [安裝](docs/INSTALL.md) · [驗收矩陣](docs/ACCEPTANCE.md)
+**實驗版：v0.3.3-experimental｜swarm-it 本機 Skill 1.3.3｜swarm-explore 維持歷史 1.2** · [安裝](docs/INSTALL.md) · [驗收矩陣](docs/ACCEPTANCE.md)
 
 > **警告：實驗性 AI 子代理工作流程，不是安全沙箱。** 子代理可能誤判、修改檔案、執行指令或透過已啟用工具暴露資料。先備份、使用隔離測試專案與最小權限，並人工審查差異。未檢視候選程式前不得使用 benchmark `--run-tests`。詳見 [使用風險與免責聲明](SAFETY.md)。
 
 ## 本版重點
 
-- **Permission Preflight Deadlock（權限預檢死結）**：改為先建立尚未派工的 Worker Session，再查證權限；受限操作 fail-closed，不因權限預檢阻擋 Session 建立。
+- **Permission Preflight Deadlock（權限預檢死結）**：改為先建立尚未派工的 Worker Session，再查證權限；建立階段不附帶 prompt，受限操作 fail-closed，不因權限預檢阻擋 Session 建立。
 - **Session Isolation Failure（Session 隔離失效）**：每個獨立任務有唯一 Task ID，不同 Task ID 不共用執行中 Session；相同任務才可依契約重用。
 - **可執行執行期（Runtime）**：`host.py` 提供 Host Adapter（Host 介面轉接器），`manager.py` 提供 Session Manager，`workspace.py` 提供 Git Worktree 隔離；狀態只保存身分與生命週期中繼資料（metadata）。
 - **能力降級**：Host 並行能力未證實時自動串行；權限查詢 unavailable 時只阻擋受限操作；狀態不明時禁止自動重用或重試。
 - **五項 fail-safe 修正**：`dispatch_unknown` 不得重送；權限按 operation 綁定；Task ID 比對 Project ID；封存須確認 Host Archived；建立逾時保留 reservation，禁止再次分配。
 - **隔離反例修正**：未知 operation／Host unknown 不得繞過檢查；權限重新查詢失敗清除舊授予；`Not archived` 不誤判封存；佇列任務保留原 Worktree；CLI verify 必須提供獨立 verifier。
+- **競態與身分補強**：派遣回應 unknown 或身分不符進入 `dispatch_unknown`；驗收、封存與取消有獨立中間狀態，避免覆寫執行狀態；Task／Session／Worker／Workspace 綁定不一致時禁止重用。
+- **CLI 隔離入口**：`allocate --repository ... --write-scope` 可自動建立 Worktree，寫入操作缺少獨立工作區時拒絕派遣；也提供 `allocate-queued` 與 `cancel`。
 - **版本管理**：保留歷史 benchmark、凍結比較組（frozen comparator）與既有 tag，另立修正 Branch、Pull Request、Tag 與 Release。
 
 ## Skill 與 Runtime
@@ -50,13 +52,14 @@ Runtime 命令列範例（需要先設定 Host bridge）：
 ```sh
 PYTHONPATH=skills/swarm-it/scripts python3 -m swarm_runtime.cli capabilities --project self
 PYTHONPATH=skills/swarm-it/scripts python3 -m swarm_runtime.cli models
+PYTHONPATH=skills/swarm-it/scripts python3 -m swarm_runtime.cli allocate --task-id task-write --contract '隔離寫入' --repository /path/to/repo --write-scope
 ```
 
 ## 實機驗證狀態
 
-- 已實際觀察到本地 NemoChonk 精確 Model ID、獨立 Session 建立、建立後狀態與模型回讀、兩個不同 Task 的 Session 同時 `Running`、完成後 `Idle`、以及封存回讀。
+- 已實際觀察到本地 NemoChonk 精確 Model ID、`models.get_info` 可用性回應、無 prompt 的獨立 Session 建立（Idle 且無訊息）、建立後狀態與模型回讀、兩個不同 Task 的 Session 同時 `Running`、完成後 `Idle`、以及封存回讀。
 - 這些證據不代表權限模式已自動設定或權限 API 已驗證。Permission Configuration／Permission Inspection 在目前文件化原生介面中仍為 `unknown`；受限操作必須 fail-closed。
-- Mock 測試只證明 Runtime 邏輯；實機整合與 Mock 測試分開記錄。38 項 Runtime 回歸測試已通過。完整 T01–T18 狀態見 [驗收矩陣](docs/ACCEPTANCE.md)，未執行項目不標為 PASS。
+- Mock 測試只證明 Runtime 邏輯；實機整合與 Mock 測試分開記錄。54 項 Runtime 回歸測試已通過。完整 T01–T18 狀態見 [驗收矩陣](docs/ACCEPTANCE.md)，未執行項目不標為 PASS。
 - 歷史 V1.2 benchmark 的 12 次執行與分數不變，不作為本版新 Runtime 的實機驗證。
 
 ## Repository 與隱私
