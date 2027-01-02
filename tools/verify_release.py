@@ -19,7 +19,7 @@ def require(ok, message):
 
 def verify():
     manifest = json.loads((ROOT/"release-manifest.json").read_text(encoding="utf-8"))
-    require(manifest["release"] == "0.2.0-experimental" and manifest["local_skill_version"] == "1.2" and manifest["scope"] == "Bionic only",
+    require(manifest["release"] == "0.3.4-experimental" and manifest["local_skill_version"] == "1.3.4" and manifest["scope"] == "Bionic only",
             "Wrong release scope.")
     require((ROOT/"VERSION").read_text().strip()==manifest["release"], "Release VERSION mismatch.")
     expected = manifest["sha256"]
@@ -36,18 +36,19 @@ def verify():
     require(actual == expected, "Protected file bytes changed.")
     explore = "swarm-explore/SKILL.md"
     worker = "swarm-it/SKILL.md"
-    marker = "\n**Skill 版本：1.2｜公開套件：v0.2.0-experimental**\n".encode("utf-8")
+    explore_marker = "\n**Skill 版本：1.2｜公開套件：v0.2.0-experimental**\n".encode("utf-8")
+    worker_marker = "\n**Skill 版本：1.3.4｜公開套件：v0.3.4-experimental**\n".encode("utf-8")
     root_explore = (ROOT/"skills"/explore).read_bytes()
-    require(root_explore.count(marker) == 1 and root_explore.replace(marker, b"", 1) == (ROOT/"benchmark/skills"/explore).read_bytes(),
+    require(root_explore.count(explore_marker) == 1 and root_explore.replace(explore_marker, b"", 1) == (ROOT/"benchmark/skills"/explore).read_bytes(),
             "Root swarm-explore differs beyond its version marker.")
-    require((ROOT/"skills"/worker).read_bytes().count(marker) == 1, "Missing runtime Skill version marker.")
+    require((ROOT/"skills"/worker).read_bytes().count(worker_marker) == 1, "Missing runtime Skill version marker.")
     require(actual["benchmark/skills/"+worker] ==
             "24ade144ef68e08f817a9fabd06a4ea16dd452cd6e23266086db7e2613054d67",
             "Frozen V2.2 swarm-it comparator changed.")
     require(actual["skills/"+worker] != actual["benchmark/skills/"+worker],
             "Root swarm-it should be the new candidate, not the historical comparator.")
-    require(manifest["worker_permission_validation"] == "NOT_RUN",
-            "Native permission-selection behavior must not be claimed as validated.")
+    require(manifest["worker_permission_validation"] == "PARTIAL_NATIVE",
+            "Permission configuration and inspection must remain explicitly partial.")
     folder=ROOT/"results/v1.2-bionic-12runs"
     with (folder/"results.csv").open(newline="", encoding="utf-8") as f:
         rows=list(csv.DictReader(f))

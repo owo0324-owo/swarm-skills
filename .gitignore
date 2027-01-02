@@ -7,6 +7,8 @@ __pycache__/
 .env.*
 runs/
 worktrees/
+.worktrees/
+runtime-state/
 private/
 *.sqlite
 *.sqlite3
@@ -16,6 +18,7 @@ transcript*
 !TRACE_FORMAT.md
 test-output.txt
 semantic-stderr.txt
+*.lock
 
 *.pem
 *.key
